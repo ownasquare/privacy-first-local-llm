@@ -163,7 +163,14 @@ container alone does not prove the model is using a GPU.
 
 ## 5. Log in
 
-Open <http://127.0.0.1:3000>.
+Use `make open` to run the loopback health check and open the Private Workbench home. The direct
+product-home URL is
+<http://127.0.0.1:3000/static/workbench/index.html>. Choose **Open workspace** to reach chat or
+**Work with documents** to reach Open WebUI Knowledge. The page's availability label means only
+that the interface health route answered; it is not model, RAG, citation, or network-isolation
+proof.
+
+You can still open <http://127.0.0.1:3000> directly when you want the chat surface.
 
 On a fresh `data/open-webui/` database, Open WebUI creates an administrator from
 `WEBUI_ADMIN_EMAIL` and `WEBUI_ADMIN_PASSWORD`. The default email is `admin@local.invalid`; read the
@@ -184,9 +191,14 @@ management marker, active state, parameters, and capabilities. Stale rows owned 
 are soft-disabled; unrelated, shared, or foreign-managed records are not changed. Review any
 rejected record explicitly in Workspace model settings before retrying.
 
+Provisioning presents the pinned default as **Workspace** with a plain-language description. The
+underlying exact model ID remains `qwen3:4b-instruct-2507-q4_K_M` for configuration, inventory,
+digests, and verification. Open WebUI attribution remains visible.
+
 ## 6. Verify local chat
 
-1. Select `qwen3:4b-instruct-2507-q4_K_M`.
+1. Select **Workspace**; confirm its technical details identify
+   `qwen3:4b-instruct-2507-q4_K_M` when inspecting administration or diagnostics.
 2. Ask a harmless deterministic question.
 3. Confirm a response arrives.
 4. Confirm Ollama reports the local model tag and no `-cloud` tag.

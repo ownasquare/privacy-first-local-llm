@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import sys
+import webbrowser
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from local_llm_ops.setup import initialize
 from local_llm_ops.webui import WebUIProvisionError, provision_chat_models
 
 MINIMUM_COMPOSE_VERSION = (2, 33, 1)
+WORKBENCH_PATH = "/static/workbench/index.html"
 
 
 def _default_root() -> Path:
@@ -44,6 +46,7 @@ def _parser() -> argparse.ArgumentParser:
     )
 
     subparsers.add_parser("doctor", help="Check source files and runtime prerequisites")
+    subparsers.add_parser("open", help="Open the Private Workbench home")
 
     provision_parser = subparsers.add_parser(
         "provision-models", help="Provision private Open WebUI chat model access"
@@ -236,6 +239,24 @@ def _health(root: Path, *, service: str, timeout: float, retries: int) -> int:
     return 0 if all(result.healthy for result in results) else 1
 
 
+def _workbench_url(root: Path) -> str:
+    values = load_project_values(root)
+    bind_address = get_text(values, "BIND_ADDRESS", default="127.0.0.1")
+    if bind_address != "127.0.0.1":
+        raise ConfigError("Workbench opening requires the supported IPv4 loopback bind")
+    port = get_int(values, "WEBUI_PORT", default=3000, minimum=1, maximum=65535)
+    return f"http://127.0.0.1:{port}{WORKBENCH_PATH}"
+
+
+def _open_workbench(root: Path) -> int:
+    url = _workbench_url(root)
+    if webbrowser.open(url, new=2):
+        print("Private Workbench opened.")
+        return 0
+    print(f"Browser launch was unavailable. Open {url}", file=sys.stderr)
+    return 1
+
+
 def _provision_models(root: Path, *, timeout: float) -> int:
     values = load_project_values(root)
     bind_address = get_text(values, "BIND_ADDRESS", default="127.0.0.1")
@@ -340,6 +361,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 timeout=options.timeout,
                 retries=options.retries,
             )
+        if options.command == "open":
+            return _open_workbench(root)
         if options.command == "provision-models":
             return _provision_models(root, timeout=options.timeout)
         if options.command == "privacy":

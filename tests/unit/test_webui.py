@@ -25,6 +25,9 @@ EXPECTED_CAPABILITIES = {
     "builtin_tools": False,
     "usage": False,
 }
+DEFAULT_MODEL_ID = "qwen3:4b-instruct-2507-q4_K_M"
+DEFAULT_MODEL_NAME = "Workspace"
+DEFAULT_MODEL_DESCRIPTION = "Write, review, compare, and work with your local documents."
 
 
 class FakeResponse:
@@ -87,6 +90,29 @@ def models_config(default_model: str | None = "qwen3:4b") -> dict[str, object]:
 
 def model_catalog(*model_ids: str) -> dict[str, object]:
     return {"data": [{"id": model_id} for model_id in model_ids]}
+
+
+def test_default_model_payload_uses_workbench_presentation() -> None:
+    payload = webui._managed_payload(
+        webui._ModelRecord(
+            id=DEFAULT_MODEL_ID,
+            user_id="admin-id",
+            base_model_id=None,
+            name=DEFAULT_MODEL_ID,
+            meta={},
+            params={},
+            access_grants=[],
+            is_active=True,
+        )
+    )
+
+    assert payload["id"] == DEFAULT_MODEL_ID
+    assert payload["name"] == DEFAULT_MODEL_NAME
+    assert payload["meta"] == {
+        "description": DEFAULT_MODEL_DESCRIPTION,
+        "managed_by": "privacy-first-local-llm",
+        "capabilities": EXPECTED_CAPABILITIES,
+    }
 
 
 def test_provision_creates_active_private_same_id_model() -> None:
@@ -336,13 +362,14 @@ def test_provision_removes_obsolete_managed_stream_override() -> None:
 
 
 def test_provision_retires_stale_managed_row_and_sets_current_default() -> None:
-    current_id = "qwen3:4b-instruct-2507-q4_K_M"
+    current_id = DEFAULT_MODEL_ID
     current_record = {
         "id": current_id,
         "user_id": "admin-id",
         "base_model_id": None,
-        "name": current_id,
+        "name": DEFAULT_MODEL_NAME,
         "meta": {
+            "description": DEFAULT_MODEL_DESCRIPTION,
             "managed_by": "privacy-first-local-llm",
             "capabilities": EXPECTED_CAPABILITIES,
         },

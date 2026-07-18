@@ -9,7 +9,7 @@ VERIFIER_IMAGE_REPOSITORY := privacy-first-local-llm-verifier
 VERIFIER_SOURCE_LABEL := io.local-llm.verifier-source-sha256
 BASE := -f compose.yaml
 
-.PHONY: help init doctor privacy cost sync lint format test check config \
+.PHONY: help init doctor privacy cost open sync lint format test check config \
 	bootstrap up up-host up-offline up-nvidia up-amd verify health status logs \
 	status-offline logs-offline \
 	verify-host verify-offline verify-offline-identity verify-offline-egress down backup restore-check
@@ -102,6 +102,9 @@ verify-offline: init verify-offline-identity verify-offline-egress ## Verify a c
 
 health: ## Check the loopback Ollama and Open WebUI endpoints.
 	$(CLI) health --retries 2
+
+open: health ## Check the interface, then open the Private Workbench home.
+	$(CLI) open
 
 status: ## Show normal-mode stack container and health state.
 	$(COMPOSE) $(BASE) --profile container-ollama ps

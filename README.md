@@ -31,8 +31,9 @@ dependency, or administrator cannot read local data.
 | --- | --- | --- |
 | Ollama `0.32.1` | Local generation and embeddings | `qwen3:4b-instruct-2507-q4_K_M` + `embeddinggemma` |
 | Open WebUI `v0.10.2` | Authenticated chat, ingestion, retrieval, and citations | `http://127.0.0.1:3000` |
+| Private Workbench home | Task-oriented local entry and document guidance | `http://127.0.0.1:3000/static/workbench/index.html` |
 | Chroma `1.5.9` | Open WebUI's HTTP vector backend | Internal network only |
-| Operations CLI | Init, diagnostics, privacy audit, cost report, backup checks | `bin/local-llm` |
+| Operations CLI | Init, open, diagnostics, privacy audit, cost report, backup checks | `bin/local-llm` |
 | Continue.dev example | Optional local chat, edit, autocomplete, and embeddings | Disabled until copied |
 
 Open WebUI v0.10.2 pins its Python `chromadb` client to `1.5.9`; this project matches the
@@ -73,8 +74,9 @@ password is stored only in that untracked file. On a fresh database, Open WebUI 
 administrator automatically from `WEBUI_ADMIN_EMAIL` and `WEBUI_ADMIN_PASSWORD` and keeps
 signup disabled. Never paste the password into logs or issue reports.
 
-After the services and models are ready, open <http://127.0.0.1:3000>. For the full mode-specific
-sequence, follow [Quickstart](docs/local-llm/QUICKSTART.md).
+After the services and models are ready, use `make open` for the Private Workbench home. Open
+<http://127.0.0.1:3000> directly only when you want the full Open WebUI chat/administration surface.
+For the full mode-specific sequence, follow [Quickstart](docs/local-llm/QUICKSTART.md).
 
 For the portable container path, the maintained lifecycle is:
 
@@ -88,6 +90,23 @@ make verify
 
 When the cached offline profile is active, use `make status-offline` and `make logs-offline` so the
 fixed loopback relay is included in operational readback.
+
+## Private Workbench home
+
+After a selected runtime mode is healthy, open the product home with:
+
+```bash
+make open
+```
+
+The welcome page uses ordinary work language and links to the authenticated chat workspace and
+**Workspace → Knowledge**. It is a same-origin static companion to Open WebUI, not a second chat,
+authentication, upload, or RAG client. Its availability label is based only on `/health`; use the
+separate component, browser/citation, and cached-offline checks before making stronger readiness or
+privacy claims.
+
+The managed default model is shown as **Workspace** for daily use. The exact
+`qwen3:4b-instruct-2507-q4_K_M` ID remains the configuration and verification identity.
 
 ## RAG in one picture
 
@@ -199,6 +218,8 @@ state in retention and backup decisions.
 - [Testing and proof](docs/local-llm/TESTING.md)
 - [Troubleshooting](docs/local-llm/TROUBLESHOOTING.md)
 - [Model inventory](docs/local-llm/MODEL-INVENTORY.md)
+- [Phase 2 product-home record](docs/local-llm/2026-07-18-phase-2-product-home.md)
+- [ADR 0005: Companion product home](docs/local-llm/decisions/0005-companion-product-home.md)
 - [Build completion evidence](docs/local-llm/2026-07-17-build-completion.md)
 - [Continuation handoff](docs/handoffs/2026-07-17-codex-privacy-first-local-llm.handoff.mdc)
 - [Security policy](SECURITY.md)

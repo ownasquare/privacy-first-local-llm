@@ -179,3 +179,32 @@ def test_provision_models_uses_only_chat_model_and_redacts_output(
     assert "admin@local.invalid" not in output
     assert "qwen3:4b" not in output
     assert "embedding-private-marker" not in output
+
+
+def test_open_uses_exact_loopback_product_home_without_exposing_config(
+    tmp_path: Path, capsys: object, monkeypatch: object
+) -> None:
+    write_example(tmp_path)
+    (tmp_path / ".env").write_text(
+        "BIND_ADDRESS=127.0.0.1\nWEBUI_PORT=4311\nPRIVATE_MARKER=do-not-print\n",
+        encoding="utf-8",
+    )
+    opened: list[str] = []
+    monkeypatch.setattr(cli.webbrowser, "open", lambda url, new=0: opened.append(url) or True)
+
+    assert main(["--root", str(tmp_path), "open"]) == 0
+    assert opened == ["http://127.0.0.1:4311/static/workbench/index.html"]
+    output = capsys.readouterr().out
+    assert "Private Workbench opened." in output
+    assert "do-not-print" not in output
+
+
+def test_open_reports_a_safe_manual_url_when_browser_launch_fails(
+    tmp_path: Path, capsys: object, monkeypatch: object
+) -> None:
+    write_example(tmp_path)
+    monkeypatch.setattr(cli.webbrowser, "open", lambda url, new=0: False)
+
+    assert main(["--root", str(tmp_path), "open"]) == 1
+    output = capsys.readouterr().err
+    assert "http://127.0.0.1:3000/static/workbench/index.html" in output

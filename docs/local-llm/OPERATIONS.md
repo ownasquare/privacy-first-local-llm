@@ -55,7 +55,10 @@ Expected behavior:
 4. Check service state with `make status` for normal modes or `make status-offline` for cached
    offline mode; the latter includes the fixed loopback relay.
 5. Run `make health` for bounded host-loopback checks.
-6. Confirm the expected local chat model is selected in Open WebUI.
+6. Run `make open` to health-check and open the task-oriented Private Workbench home. Use the direct
+   Open WebUI root only when you need its full chat or administration surface.
+7. Confirm the friendly `Workspace` model is selected and still maps to the expected locked local
+   chat model.
 
 A healthy HTTP endpoint is not model readiness. After upgrades/restarts, run a real local chat and,
 when knowledge is in scope, a known citation query.
@@ -162,6 +165,11 @@ then re-enter offline mode. Do not silently allow fallback egress when a cached 
   opener, and protocol failures are converted to fixed redacted errors.
 - `ENABLE_PERSISTENT_CONFIG=False` means environment/Compose values win on restart. Admin UI
   changes to persistent configuration can appear active but disappear after restart.
+- The quiet default profile disables unused global surfaces and sets ordinary-user chat
+  STT/TTS/call permissions false. Open WebUI administrators can still see upstream voice controls
+  because administrator privileges bypass those ordinary-user defaults. Local audio engines and
+  remote provider credentials remain disabled; do not describe the administrator chrome as fully
+  decluttered.
 - Change the administrator password through the supported UI. Keep the local `.env` bootstrap
   value and recovery expectations synchronized under an explicit procedure; do not print either.
 - If that password drifts, services can be healthy while the post-start provisioning command exits

@@ -102,6 +102,22 @@ current runtime identity.
 Use a real browser session against <http://127.0.0.1:3000>. No mocked backend, fixture-only UI
 state, or direct Chroma insertion counts as this layer.
 
+### Product-home flow
+
+1. Open `/static/workbench/index.html` through the same loopback origin used by Open WebUI.
+2. Require local assets only, zero browser warnings/errors, and no non-loopback request.
+3. Confirm `Checking interface` settles to `Interface available` while `/health` is healthy; do not
+   interpret that state as model, RAG, citation, or offline-network proof.
+4. Exercise keyboard order, skip navigation, visible focus, the chat and Knowledge actions, 200%
+   zoom, reduced motion, and light/dark presentation.
+5. Inspect 390-, 768-, and 1440-pixel layouts for overflow, clipped copy, target sizing, hierarchy,
+   contrast, and the absence of generic AI decoration.
+6. On `/`, confirm the friendly model name and task starters render, Open WebUI attribution remains,
+   unused utilities are absent, and document upload remains available.
+
+The static contract in `tests/contract/test_workbench_ui_contract.py` complements but does not
+replace this rendered proof.
+
 ### Unique-fact flow
 
 1. Sign in as the generated local administrator.

@@ -14,6 +14,9 @@ The default controls are defense in depth:
 - Chroma is not published to the host. Current Chroma v1 has no built-in authentication
   implementation, so network isolation is mandatory.
 - Open WebUI authentication is enabled and signup is disabled.
+- The unauthenticated `/static/workbench/` product home is public-safe static content. It contains
+  no user state, prompts, documents, model output, secrets, analytics, telemetry, remote assets, or
+  forms and fetches only same-origin `/health` without reading its body.
 - OpenAI-compatible remote APIs, direct browser connections, web search/fetch, user webhooks,
   community sharing, admin chat access/export, telemetry, and update checks are disabled.
 - Ollama cloud features are disabled and `-cloud` model tags are rejected by the project privacy
@@ -115,6 +118,11 @@ Native macOS Ollama is outside that container-only boundary. Open WebUI reaches 
 `host.docker.internal`; the Ollama bind address and macOS firewall must be reviewed independently.
 Do not claim offline operation until an external connection test or firewall evidence covers the
 native process as well as the containers.
+
+The product home's `Interface available` state proves only that Open WebUI's loopback health route
+answered successfully. It does not prove that Ollama generates, Chroma retrieves, citations render,
+the cached-offline probes pass, or the whole workstation is offline. Its CSP allows only same-origin
+assets and connections; keep the page free of CDN assets, webfonts, analytics, and remote URLs.
 
 ## Security validation
 

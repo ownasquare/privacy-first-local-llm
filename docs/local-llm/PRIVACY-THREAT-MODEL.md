@@ -6,6 +6,10 @@ This model covers one trusted operator running Open WebUI, Ollama, and Chroma on
 workstation. It covers prompts, responses, chats, files, extracted text, chunks, embeddings,
 account data, secrets, model metadata, logs, and backups.
 
+It also covers the unauthenticated static Private Workbench entry page. That surface is trusted
+only to route the operator into Open WebUI and show a narrow interface-health state; it must remain
+free of user content, secrets, raw responses, analytics, telemetry, forms, and remote assets.
+
 It does not certify the host OS, Docker daemon, browser, extensions, models, parsers, or upstream
 images as trustworthy. It does not make an internet/LAN-facing or mutually untrusted multi-user
 deployment safe.
@@ -54,6 +58,12 @@ deployment safe.
 
 Browser → loopback Open WebUI → internal/native Ollama → Open WebUI database → browser.
 
+### Product home
+
+Browser → loopback Open WebUI static assets → optional same-origin `/health` status. The script
+uses only HTTP success/failure and never reads or renders the body. Chat and document actions are
+ordinary navigation into Open WebUI; the page has no second API or data store.
+
 ### Ingestion
 
 Browser upload → Open WebUI persistence/extraction → chunking → Ollama `/api/embed` → internal
@@ -85,6 +95,7 @@ manifest → encrypted destination. The backup expands the number of sensitive c
 | Remote/cloud model use | `OLLAMA_NO_CLOUD=1`; reject `-cloud`; disable OpenAI APIs/direct connections | Native Ollama config can drift; verify running process and installed tags |
 | Container egress | `rag-private` always internal; cached offline makes `model-runtime` internal; fixed relay; separate app/relay probes | Relay ingress can retain a default route; browser, native Ollama, Docker daemon, host/LAN, and privileged Docker admins remain outside |
 | Web/UI feature exfiltration | Disable search/fetch, webhooks, community sharing, telemetry, external providers | Admin/source changes or installed tools/functions can reopen paths |
+| Product-home supply-chain drift | Local assets, read-only mount, strict CSP, no external URL, response body ignored | An upstream static-path or Knowledge-route change can break navigation; revalidate on upgrades |
 | Persistent-config drift | `ENABLE_PERSISTENT_CONFIG=False` | Admin UI changes may be temporary and misleading; restart/readback required |
 | Prompt injection in documents | Treat retrieved content as untrusted; tools/web disabled; fixture test; citations | A model can still follow malicious text or disclose retrieved context; use least-privilege collections |
 | Cross-collection disclosure | Attach only needed knowledge; authenticated single-user design | Open WebUI/admin bugs or broad collection attachment can expose data |
@@ -145,6 +156,7 @@ cannot make that broader claim.
 | Local models only | `.env`/policy audit + running Ollama tag inventory + real inference |
 | Tested container/relay public-IP egress blocked | Offline resolved Compose + separate bounded failed requests from Open WebUI and the relay |
 | RAG works | Real browser ingestion/query and visible source; the accepted run used Add text |
+| Product home is local and usable | Static contract + rendered responsive/light-dark browser inspection + request log with no non-loopback URL |
 | Prompt-injection fixture contained | Browser run with fixture and recorded expected/actual behavior |
 | Data removed | UI deletion + application/vector readback + backup-retention decision |
 

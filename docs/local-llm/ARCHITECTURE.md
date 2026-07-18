@@ -6,6 +6,8 @@ The workbench keeps the ordinary chat and document-question-answering path on on
 It favors an inspectable, replaceable stack over a bespoke application:
 
 - **Open WebUI** is the product interface and RAG orchestrator.
+- **Private Workbench home** is a same-origin, public-safe static entry page that routes into Open
+  WebUI without duplicating its product or data path.
 - **Ollama** provides both chat inference and document/query embeddings.
 - **Chroma** persists and retrieves the vectors used by Open WebUI.
 - **`local_llm_ops`** initializes the project, audits policy, reports cost inputs, checks local
@@ -59,6 +61,24 @@ text is added to a model request.
 
 Compose service names provide internal DNS. Published host ports are not used between containers;
 see [Docker Compose networking](https://docs.docker.com/compose/how-tos/networking/).
+
+### Browser route map
+
+```text
+Browser
+  ├─ /static/workbench/index.html  repo-owned product home
+  ├─ /                              Open WebUI authenticated chat
+  └─ /workspace/knowledge           Open WebUI knowledge management
+                                         │
+                                         ├─ Ollama chat + embeddings
+                                         └─ Chroma retrieval
+```
+
+`ui/workbench/` is mounted read-only into Open WebUI's existing static directory. The page adds no
+service, API, database, authentication layer, network, or port. The existing cached-offline relay
+forwards the route unchanged. Because the route is reachable before login, it must remain entirely
+public-safe and must never render runtime secrets, model output, prompts, documents, or raw health
+responses.
 
 ## Runtime modes
 
@@ -145,6 +165,8 @@ network boundary especially important; see the
 ## Health versus readiness
 
 - A container health check establishes that a service endpoint/process answers.
+- The product-home availability state establishes only that the same-origin `/health` request
+  answered; its wording is intentionally narrower than model or RAG readiness.
 - `bin/local-llm health` establishes bounded host-to-loopback reachability.
 - The runtime verifier establishes real Ollama chat/embed, Chroma round trip, and WebUI health.
 - A browser citation check establishes the full WebUI ingestion/retrieval/source-display path.
@@ -159,3 +181,4 @@ These are cumulative, not interchangeable. See [Testing](TESTING.md).
 - [ADR 0002: Use layered network isolation](decisions/0002-network-isolation.md)
 - [ADR 0003: Pin versions and record model identity](decisions/0003-version-and-model-pinning.md)
 - [ADR 0004: Select the explicit Qwen3 Instruct default](decisions/0004-qwen3-instruct-default.md)
+- [ADR 0005: Add a same-origin companion product home](decisions/0005-companion-product-home.md)

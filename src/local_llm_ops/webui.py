@@ -18,6 +18,9 @@ MAX_MODEL_LIST_PAGES = 100
 MAX_SESSION_TOKEN_LENGTH = 8192
 MANAGED_BY = "privacy-first-local-llm"
 MANAGED_MAX_TOKENS = 512
+DEFAULT_MANAGED_MODEL_ID = "qwen3:4b-instruct-2507-q4_K_M"
+MANAGED_MODEL_NAME = "Workspace"
+MANAGED_MODEL_DESCRIPTION = "Write, review, compare, and work with your local documents."
 MANAGED_CAPABILITIES = {
     "file_upload": True,
     "file_context": True,
@@ -444,10 +447,20 @@ def _get_models_config(
     return _models_config(response)
 
 
-def _managed_payload(record: _ModelRecord) -> dict[str, object]:
-    meta = dict(record.meta)
+def _managed_name(model_id: str) -> str:
+    return MANAGED_MODEL_NAME if model_id == DEFAULT_MANAGED_MODEL_ID else model_id
+
+
+def _managed_meta(model_id: str, existing: dict[str, object]) -> dict[str, object]:
+    meta = dict(existing)
+    if model_id == DEFAULT_MANAGED_MODEL_ID:
+        meta["description"] = MANAGED_MODEL_DESCRIPTION
     meta["managed_by"] = MANAGED_BY
     meta["capabilities"] = dict(MANAGED_CAPABILITIES)
+    return meta
+
+
+def _managed_payload(record: _ModelRecord) -> dict[str, object]:
     params = dict(record.params)
     params.pop("stream_response", None)
     params["think"] = False
@@ -455,8 +468,8 @@ def _managed_payload(record: _ModelRecord) -> dict[str, object]:
     return {
         "id": record.id,
         "base_model_id": None,
-        "name": record.id,
-        "meta": meta,
+        "name": _managed_name(record.id),
+        "meta": _managed_meta(record.id, record.meta),
         "params": params,
         "access_grants": [],
         "is_active": True,
@@ -475,7 +488,11 @@ def _confirm_managed_record(
         record.id != model_id
         or record.user_id != admin_user_id
         or record.base_model_id is not None
-        or record.name != model_id
+        or record.name != _managed_name(model_id)
+        or (
+            model_id == DEFAULT_MANAGED_MODEL_ID
+            and record.meta.get("description") != MANAGED_MODEL_DESCRIPTION
+        )
         or record.meta.get("managed_by") != MANAGED_BY
         or record.access_grants != []
         or record.is_active is not True
@@ -723,7 +740,11 @@ def _reconcile_model(
         and record.params.get("think") is False
         and record.params.get("max_tokens") == MANAGED_MAX_TOKENS
         and "stream_response" not in record.params
-        and record.name == record.id
+        and record.name == _managed_name(record.id)
+        and (
+            record.id != DEFAULT_MANAGED_MODEL_ID
+            or record.meta.get("description") == MANAGED_MODEL_DESCRIPTION
+        )
         and record.meta.get("capabilities") == MANAGED_CAPABILITIES
     ):
         return "existing"
@@ -756,11 +777,8 @@ def _create_model(
         payload={
             "id": model_id,
             "base_model_id": None,
-            "name": model_id,
-            "meta": {
-                "managed_by": MANAGED_BY,
-                "capabilities": dict(MANAGED_CAPABILITIES),
-            },
+            "name": _managed_name(model_id),
+            "meta": _managed_meta(model_id, {}),
             "params": {"think": False, "max_tokens": MANAGED_MAX_TOKENS},
             "access_grants": [],
             "is_active": True,

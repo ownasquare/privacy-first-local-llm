@@ -125,7 +125,7 @@ services:
       ENV: prod
       DATA_DIR: /app/backend/data
       UVICORN_WORKERS: "1"
-      WEBUI_NAME: Private LLM Workbench
+      WEBUI_NAME: Private Workbench
       WEBUI_URL: http://localhost:${WEBUI_PORT:-3000}
       WEBUI_AUTH: "True"
       WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?Run bin/local-llm init first}
@@ -135,6 +135,10 @@ services:
       ENABLE_LOGIN_FORM: "True"
       ENABLE_PERSISTENT_CONFIG: "False"
       DEFAULT_MODELS: ${CHAT_MODEL:-qwen3:4b-instruct-2507-q4_K_M}
+      DEFAULT_PINNED_MODELS: ${CHAT_MODEL:-qwen3:4b-instruct-2507-q4_K_M}
+      DEFAULT_LOCALE: en
+      DEFAULT_PROMPT_SUGGESTIONS: >-
+        [{"title":["Review","a document"],"content":"Review the attached document. Summarize its purpose, key points, open questions, and any claims that need verification."},{"title":["Compare","sources"],"content":"Compare the attached sources. Separate agreements, disagreements, and missing evidence, and cite the source for each important point."},{"title":["Turn notes","into a plan"],"content":"Turn these notes into a practical plan with outcomes, ordered actions, owners where stated, risks, and a clear first step."},{"title":["Improve","a draft"],"content":"Improve this draft for clarity and structure without changing its meaning. Flag any sentence whose intent is ambiguous."}]
       WEBUI_SESSION_COOKIE_SAME_SITE: strict
       CORS_ALLOW_ORIGIN: http://localhost:${WEBUI_PORT:-3000};http://127.0.0.1:${WEBUI_PORT:-3000}
       ENABLE_OLLAMA_API: "True"
@@ -149,6 +153,21 @@ services:
       ENABLE_USER_WEBHOOKS: "False"
       ENABLE_COMMUNITY_SHARING: "False"
       ENABLE_EVALUATION_ARENA_MODELS: "False"
+      ENABLE_ADMIN_ANALYTICS: "False"
+      ENABLE_AUTOMATIONS: "False"
+      ENABLE_CALENDAR: "False"
+      ENABLE_CHANNELS: "False"
+      ENABLE_CODE_EXECUTION: "False"
+      ENABLE_CODE_INTERPRETER: "False"
+      ENABLE_EASTER_EGGS: "False"
+      ENABLE_MEMORIES: "False"
+      ENABLE_MEMORY_SYSTEM_CONTEXT: "False"
+      ENABLE_MESSAGE_RATING: "False"
+      ENABLE_NOTES: "False"
+      ENABLE_USER_STATUS: "False"
+      USER_PERMISSIONS_CHAT_CALL: "False"
+      USER_PERMISSIONS_CHAT_STT: "False"
+      USER_PERMISSIONS_CHAT_TTS: "False"
       ENABLE_TITLE_GENERATION: "False"
       ENABLE_TAGS_GENERATION: "False"
       ENABLE_FOLLOW_UP_GENERATION: "False"
@@ -187,6 +206,7 @@ services:
       - ${BIND_ADDRESS:-127.0.0.1}:${WEBUI_PORT:-3000}:8080
     volumes:
       - ./data/open-webui:/app/backend/data
+      - ./ui/workbench:/app/backend/open_webui/static/workbench:ro
     tmpfs:
       - /tmp:size=512m,mode=1777
     networks:

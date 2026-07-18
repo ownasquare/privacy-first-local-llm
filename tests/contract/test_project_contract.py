@@ -29,6 +29,12 @@ def test_required_project_surfaces_exist() -> None:
         "docs/local-llm/TESTING.md",
         "docs/local-llm/TROUBLESHOOTING.md",
         "docs/local-llm/MODEL-INVENTORY.md",
+        "docs/local-llm/decisions/0005-companion-product-home.md",
+        "docs/local-llm/2026-07-18-phase-2-product-home.md",
+        "ui/workbench/index.html",
+        "ui/workbench/styles.css",
+        "ui/workbench/app.js",
+        "ui/workbench/mark.svg",
     )
     missing = [name for name in required if not (ROOT / name).is_file()]
     assert not missing, f"Missing required files: {missing}"

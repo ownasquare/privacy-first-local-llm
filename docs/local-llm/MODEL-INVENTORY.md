@@ -2,7 +2,7 @@
 
 ## Reviewed lock set
 
-Reviewed on 2026-07-17. `config/models.lock.yaml` is the machine-readable record; this document
+Reviewed on 2026-07-18. `config/models.lock.yaml` is the machine-readable record; this document
 explains its proof limits.
 
 ### Containers and client compatibility
@@ -29,6 +29,9 @@ pretending an unpulled image was verified. A rebuild or moved tag requires reval
 | Rollback chat (not selected) | `qwen3:4b` | 2,497,293,931 bytes | Cached; `359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7` | No vector reindex; retain during the acceptance window |
 | Embedding | `embeddinggemma` | 621,875,917 bytes | Present; `85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1` | Any identity/semantic change requires full reindex |
 | Optional autocomplete | `qwen2.5-coder:1.5b-base` | Not locked as a required runtime artifact | Optional; not downloaded/proven | Continue code index is independent of Open WebUI RAG |
+
+The exact selected chat model is presented in Open WebUI as `Workspace`. That friendly display name
+does not alter the model ID, digest, runtime routing, private ownership, or acceptance boundary.
 
 Registry size is an upstream/catalog approximation, not exact disk/RAM/VRAM usage. Local storage
 also includes manifests, shared blobs, quantization/runtime overhead, context/KV cache, and backup
@@ -143,6 +146,8 @@ injection-fixture, cached-offline retrieval, and active-retrieval deletion proof
 structured/tagged reasoning absent. Its private native Open WebUI row is active and the stale
 `qwen3:4b` row is inactive; an authenticated refreshed effective-catalog readback contained the
 instruct ID and excluded the retired ID. The old Ollama blob remains cached at the exact rollback
-digest above. Direct automated file-picker and responsive-layout coverage remain separate. See
+digest above. Direct automated file-picker coverage remains separate; responsive product-home
+coverage is recorded in the Phase 2 product-home record. See
 [`2026-07-17-qwen3-instruct-migration.md`](2026-07-17-qwen3-instruct-migration.md) and
-[`2026-07-17-final-runtime-acceptance.md`](2026-07-17-final-runtime-acceptance.md).
+[`2026-07-17-final-runtime-acceptance.md`](2026-07-17-final-runtime-acceptance.md), plus
+[`2026-07-18-phase-2-product-home.md`](2026-07-18-phase-2-product-home.md).

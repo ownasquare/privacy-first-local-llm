@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import yaml
@@ -82,6 +83,47 @@ def test_open_webui_uses_native_local_rag() -> None:
     assert env["RAG_OLLAMA_BASE_URL"] == "http://ollama:11434"
     assert env["ENABLE_RAG_HYBRID_SEARCH"] == "True"
     assert env["RAG_EMBEDDING_CONCURRENT_REQUESTS"] == "1"
+
+
+def test_open_webui_mounts_the_product_home_read_only() -> None:
+    service = load_yaml("compose.yaml")["services"]["open-webui"]
+    assert service["volumes"] == [
+        "./data/open-webui:/app/backend/data",
+        "./ui/workbench:/app/backend/open_webui/static/workbench:ro",
+    ]
+
+
+def test_open_webui_defaults_are_task_oriented_and_quiet() -> None:
+    env = load_yaml("compose.yaml")["services"]["open-webui"]["environment"]
+    assert env["WEBUI_NAME"] == "Private Workbench"
+    assert env["DEFAULT_PINNED_MODELS"] == "${CHAT_MODEL:-qwen3:4b-instruct-2507-q4_K_M}"
+    assert env["DEFAULT_LOCALE"] == "en"
+    suggestions = json.loads(env["DEFAULT_PROMPT_SUGGESTIONS"])
+    assert [item["title"] for item in suggestions] == [
+        ["Review", "a document"],
+        ["Compare", "sources"],
+        ["Turn notes", "into a plan"],
+        ["Improve", "a draft"],
+    ]
+    assert all(set(item) == {"title", "content"} for item in suggestions)
+    for key in (
+        "ENABLE_ADMIN_ANALYTICS",
+        "ENABLE_AUTOMATIONS",
+        "ENABLE_CALENDAR",
+        "ENABLE_CHANNELS",
+        "ENABLE_CODE_EXECUTION",
+        "ENABLE_CODE_INTERPRETER",
+        "ENABLE_EASTER_EGGS",
+        "ENABLE_MEMORIES",
+        "ENABLE_MEMORY_SYSTEM_CONTEXT",
+        "ENABLE_MESSAGE_RATING",
+        "ENABLE_NOTES",
+        "ENABLE_USER_STATUS",
+        "USER_PERMISSIONS_CHAT_CALL",
+        "USER_PERMISSIONS_CHAT_STT",
+        "USER_PERMISSIONS_CHAT_TTS",
+    ):
+        assert env[key] == "False"
 
 
 def test_privacy_sensitive_open_webui_features_are_fail_closed() -> None:
