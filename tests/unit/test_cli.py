@@ -5,7 +5,8 @@ import pytest
 
 from local_llm_ops import cli
 from local_llm_ops.cli import main
-from local_llm_ops.webui import ProvisionResult
+from local_llm_ops.continue_egress import ContinueEgressResult, EndpointAggregate
+from local_llm_ops.webui import ProvisionResult, UserProvisionResult
 
 
 def write_example(root: Path) -> None:
@@ -13,6 +14,9 @@ def write_example(root: Path) -> None:
     (root / ".env.example").write_text(
         "WEBUI_SECRET_KEY=GENERATE_WEBUI_SECRET\n"
         "WEBUI_ADMIN_PASSWORD=GENERATE_ADMIN_PASSWORD\n"
+        "WEBUI_STANDARD_USER_NAME=Daily Workspace\n"
+        "WEBUI_STANDARD_USER_EMAIL=workspace@local.invalid\n"
+        "WEBUI_STANDARD_USER_PASSWORD=GENERATE_STANDARD_USER_PASSWORD\n"
         "BIND_ADDRESS=127.0.0.1\n"
         "CHAT_MODEL=qwen3:4b\n"
         "EMBEDDING_MODEL=embeddinggemma\n",
@@ -182,6 +186,121 @@ def test_provision_models_uses_only_chat_model_and_redacts_output(
     assert "admin@local.invalid" not in output
     assert "qwen3:4b" not in output
     assert "embedding-private-marker" not in output
+
+
+def test_provision_user_backfills_configuration_and_reports_only_access_boundary(
+    tmp_path: Path, capsys: object, monkeypatch: object
+) -> None:
+    write_example(tmp_path)
+    (tmp_path / ".env").write_text(
+        "WEBUI_ADMIN_EMAIL=admin@local.invalid\n"
+        "WEBUI_ADMIN_PASSWORD=private-admin-password\n"
+        "WEBUI_STANDARD_USER_NAME=Daily Workspace\n"
+        "WEBUI_STANDARD_USER_EMAIL=workspace@local.invalid\n"
+        "WEBUI_STANDARD_USER_PASSWORD=private-user-password\n"
+        "BIND_ADDRESS=127.0.0.1\n"
+        "WEBUI_PORT=3000\n",
+        encoding="utf-8",
+    )
+    captured: dict[str, object] = {}
+    backfills: list[Path] = []
+
+    def fake_provision_standard_user(**options: object) -> UserProvisionResult:
+        captured.update(options)
+        return UserProvisionResult(
+            created=True,
+            role="user",
+            call_enabled=False,
+            stt_enabled=False,
+            tts_enabled=False,
+        )
+
+    monkeypatch.setattr(
+        cli,
+        "ensure_standard_user_configuration",
+        lambda root: backfills.append(root) or SimpleNamespace(created=False, path=root / ".env"),
+    )
+    monkeypatch.setattr(cli, "provision_standard_user", fake_provision_standard_user)
+
+    assert main(["--root", str(tmp_path), "provision-user"]) == 0
+
+    output = capsys.readouterr().out
+    assert backfills == [tmp_path.resolve()]
+    assert captured == {
+        "base_url": "http://127.0.0.1:3000",
+        "admin_email": "admin@local.invalid",
+        "admin_password": "private-admin-password",
+        "user_name": "Daily Workspace",
+        "user_email": "workspace@local.invalid",
+        "user_password": "private-user-password",
+        "timeout": 10.0,
+    }
+    assert "created=1 role=user call=off stt=off tts=off" in output
+    for private_value in (
+        "private-admin-password",
+        "private-user-password",
+        "admin@local.invalid",
+        "workspace@local.invalid",
+        "Daily Workspace",
+    ):
+        assert private_value not in output
+
+
+def test_observe_continue_egress_writes_only_sanitized_result(
+    tmp_path: Path, capsys: object, monkeypatch: object
+) -> None:
+    write_example(tmp_path)
+    result = ContinueEgressResult(
+        recorded_at="2026-07-18T12:00:00Z",
+        samples_requested=3,
+        samples_observed=3,
+        process_count=2,
+        process_roles={"extension_host": 1, "renderer": 1},
+        pid_set_stable=True,
+        endpoint_buckets={
+            "exact_relay": EndpointAggregate(bytes_in=40, bytes_out=60, positive_rows=1),
+            "other_loopback": EndpointAggregate(),
+            "non_loopback": EndpointAggregate(),
+            "unknown_interface": EndpointAggregate(),
+        },
+        verdict="pass_bounded_observation",
+    )
+    observed_samples: list[int] = []
+    written: list[tuple[Path, ContinueEgressResult]] = []
+    monkeypatch.setattr(
+        cli,
+        "observe_continue_egress",
+        lambda *, samples: observed_samples.append(samples) or result,
+    )
+    monkeypatch.setattr(
+        cli,
+        "write_continue_egress_artifact",
+        lambda path, observed: written.append((path, observed)) or path,
+    )
+
+    assert (
+        main(
+            [
+                "--root",
+                str(tmp_path),
+                "observe-continue-egress",
+                "--samples",
+                "3",
+                "--artifact",
+                "artifacts/phase-4-egress.json",
+            ]
+        )
+        == 0
+    )
+
+    assert observed_samples == [3]
+    assert written == [(tmp_path / "artifacts/phase-4-egress.json", result)]
+    output = capsys.readouterr().out
+    assert "verdict=pass_bounded_observation" in output
+    assert "samples=3/3" in output
+    assert "relay_bytes=100" in output
+    assert "non_loopback_bytes=0" in output
+    assert "phase-4-egress.json" in output
 
 
 def test_open_uses_exact_loopback_product_home_without_exposing_config(

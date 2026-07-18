@@ -21,6 +21,7 @@ def test_required_project_surfaces_exist() -> None:
         ".continueignore",
         ".continue/config.yaml.example",
         "src/local_llm_ops/benchmark.py",
+        "src/local_llm_ops/continue_egress.py",
         "docs/local-llm/ARCHITECTURE.md",
         "docs/local-llm/QUICKSTART.md",
         "docs/local-llm/PRIVACY-THREAT-MODEL.md",
@@ -48,6 +49,8 @@ def test_generated_secrets_are_excluded_from_git() -> None:
     example = (ROOT / ".env.example").read_text(encoding="utf-8")
     assert "WEBUI_SECRET_KEY=GENERATE_WEBUI_SECRET" in example
     assert "WEBUI_ADMIN_PASSWORD=GENERATE_ADMIN_PASSWORD" in example
+    assert "WEBUI_STANDARD_USER_PASSWORD=GENERATE_STANDARD_USER_PASSWORD" in example
+    assert "WEBUI_STANDARD_USER_EMAIL=workspace@local.invalid" in example
 
 
 def test_sensitive_runtime_inputs_are_ignored(tmp_path: Path) -> None:
@@ -114,6 +117,25 @@ def test_benchmark_surface_is_redaction_safe_and_repeatable() -> None:
         "ProxyHandler({})",
     ):
         assert invariant in benchmark
+
+
+def test_daily_user_and_continue_egress_operator_surfaces_exist() -> None:
+    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    cli = (ROOT / "src/local_llm_ops/cli.py").read_text(encoding="utf-8")
+    observer = (ROOT / "src/local_llm_ops/continue_egress.py").read_text(encoding="utf-8")
+
+    assert "provision-user: init ##" in makefile
+    assert "observe-continue-egress: ##" in makefile
+    assert '"provision-user", help=' in cli.replace("\n", " ")
+    assert '"observe-continue-egress", help=' in cli.replace("\n", " ")
+    for invariant in (
+        '"/usr/bin/nettop"',
+        '"127.0.0.1"',
+        "11435",
+        '"pass_bounded_observation"',
+        "raw",
+    ):
+        assert invariant in observer
 
 
 def test_readme_states_costs_and_proof_boundaries() -> None:

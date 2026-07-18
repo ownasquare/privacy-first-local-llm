@@ -9,7 +9,7 @@ VERIFIER_IMAGE_REPOSITORY := privacy-first-local-llm-verifier
 VERIFIER_SOURCE_LABEL := io.local-llm.verifier-source-sha256
 BASE := -f compose.yaml
 
-.PHONY: help init doctor privacy cost benchmark open sync lint format test check config \
+.PHONY: help init doctor privacy cost benchmark open provision-user observe-continue-egress sync lint format test check config \
 	bootstrap up up-host up-offline up-nvidia up-amd verify health status logs \
 	status-offline logs-offline \
 	verify-host verify-offline verify-offline-identity verify-offline-egress down backup restore-check
@@ -59,22 +59,33 @@ bootstrap: init ## Start Ollama and download the configured local models.
 up: init ## Start the portable container-Ollama stack.
 	$(COMPOSE) $(BASE) --profile container-ollama up -d --wait --remove-orphans
 	$(CLI) provision-models
+	$(CLI) provision-user
 
 up-host: init ## Start Open WebUI and Chroma against native host Ollama.
 	$(COMPOSE) $(BASE) -f compose.host-ollama.yaml up -d --wait --remove-orphans chroma open-webui
 	$(CLI) provision-models
+	$(CLI) provision-user
 
 up-offline: init ## Start the cached stack with isolated apps and the fixed loopback relay.
 	$(COMPOSE) $(BASE) -f compose.offline.yaml --profile container-ollama up -d --wait --pull never --remove-orphans
 	$(CLI) provision-models
+	$(CLI) provision-user
 
 up-nvidia: init ## Start the stack with NVIDIA GPU access for Ollama.
 	$(COMPOSE) $(BASE) -f compose.nvidia.yaml --profile container-ollama up -d --wait --remove-orphans
 	$(CLI) provision-models
+	$(CLI) provision-user
 
 up-amd: init ## Start the stack with AMD ROCm access for Ollama.
 	$(COMPOSE) $(BASE) -f compose.amd.yaml --profile container-ollama up -d --wait --remove-orphans
 	$(CLI) provision-models
+	$(CLI) provision-user
+
+provision-user: init ## Create or confirm the least-privilege daily Open WebUI account.
+	$(CLI) provision-user
+
+observe-continue-egress: ## Record a bounded, content-free Continue traffic observation.
+	$(CLI) observe-continue-egress --samples 180 --artifact artifacts/continue-egress.json
 
 verify: init ## Verify container Ollama, Chroma, and Open WebUI components.
 	@set -eu; source_sha="$$($(VERIFIER_IDENTITY))"; image="$(VERIFIER_IMAGE_REPOSITORY):source-$$source_sha"; \

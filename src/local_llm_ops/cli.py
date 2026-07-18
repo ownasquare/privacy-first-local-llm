@@ -20,11 +20,21 @@ from local_llm_ops.benchmark import (
     write_benchmark_artifact,
 )
 from local_llm_ops.config import ConfigError, get_int, get_text, load_project_values
+from local_llm_ops.continue_egress import (
+    ContinueEgressError,
+    continue_egress_artifact_path,
+    observe_continue_egress,
+    write_continue_egress_artifact,
+)
 from local_llm_ops.cost import calculate_costs
 from local_llm_ops.health import check_services
 from local_llm_ops.privacy import audit_project
-from local_llm_ops.setup import initialize
-from local_llm_ops.webui import WebUIProvisionError, provision_chat_models
+from local_llm_ops.setup import ensure_standard_user_configuration, initialize
+from local_llm_ops.webui import (
+    WebUIProvisionError,
+    provision_chat_models,
+    provision_standard_user,
+)
 
 MINIMUM_COMPOSE_VERSION = (2, 33, 1)
 WORKBENCH_PATH = "/static/workbench/index.html"
@@ -59,6 +69,19 @@ def _parser() -> argparse.ArgumentParser:
         "provision-models", help="Provision private Open WebUI chat model access"
     )
     provision_parser.add_argument("--timeout", type=float, default=10.0)
+
+    user_parser = subparsers.add_parser(
+        "provision-user", help="Provision the least-privilege daily Open WebUI account"
+    )
+    user_parser.add_argument("--timeout", type=float, default=10.0)
+
+    egress_parser = subparsers.add_parser(
+        "observe-continue-egress", help="Observe bounded Continue traffic metadata"
+    )
+    egress_parser.add_argument("--samples", type=int, default=180)
+    egress_parser.add_argument(
+        "--artifact", type=Path, default=Path("artifacts/continue-egress.json")
+    )
 
     health_parser = subparsers.add_parser("health", help="Check loopback Ollama and Open WebUI")
     health_parser.add_argument("--service", choices=("all", "ollama", "webui"), default="all")
@@ -295,6 +318,51 @@ def _provision_models(root: Path, *, timeout: float) -> int:
     return 0
 
 
+def _provision_user(root: Path, *, timeout: float) -> int:
+    ensure_standard_user_configuration(root)
+    values = load_project_values(root)
+    bind_address = get_text(values, "BIND_ADDRESS", default="127.0.0.1")
+    if bind_address != "127.0.0.1":
+        raise ConfigError("Daily-user provisioning requires the supported IPv4 loopback bind")
+    port = get_int(values, "WEBUI_PORT", default=3000, minimum=1, maximum=65535)
+    result = provision_standard_user(
+        base_url=f"http://127.0.0.1:{port}",
+        admin_email=get_text(values, "WEBUI_ADMIN_EMAIL", default="admin@local.invalid"),
+        admin_password=get_text(values, "WEBUI_ADMIN_PASSWORD"),
+        user_name=get_text(values, "WEBUI_STANDARD_USER_NAME"),
+        user_email=get_text(values, "WEBUI_STANDARD_USER_EMAIL"),
+        user_password=get_text(values, "WEBUI_STANDARD_USER_PASSWORD"),
+        timeout=timeout,
+    )
+    call_state = "on" if result.call_enabled else "off"
+    stt_state = "on" if result.stt_enabled else "off"
+    tts_state = "on" if result.tts_enabled else "off"
+    print(
+        "Daily Open WebUI account ready: "
+        f"created={int(result.created)} role={result.role} "
+        f"call={call_state} stt={stt_state} tts={tts_state}"
+    )
+    return 0
+
+
+def _observe_continue_egress(root: Path, *, samples: int, requested_artifact: Path) -> int:
+    artifact = continue_egress_artifact_path(root, requested_artifact)
+    result = observe_continue_egress(samples=samples)
+    write_continue_egress_artifact(artifact, result)
+    buckets = result.endpoint_buckets
+    print(
+        "Continue traffic observation: "
+        f"verdict={result.verdict} samples={result.samples_observed}/{result.samples_requested} "
+        f"pid_set_stable={int(result.pid_set_stable)} "
+        f"relay_bytes={buckets['exact_relay'].total_bytes} "
+        f"other_loopback_bytes={buckets['other_loopback'].total_bytes} "
+        f"non_loopback_bytes={buckets['non_loopback'].total_bytes} "
+        f"unknown_interface_bytes={buckets['unknown_interface'].total_bytes}"
+    )
+    print(f"Artifact: {_display_path(artifact, root)}")
+    return 0 if result.passed else 2
+
+
 def _privacy(root: Path, *, strict: bool) -> int:
     findings = audit_project(root)
     for finding in findings:
@@ -418,6 +486,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _open_workbench(root)
         if options.command == "provision-models":
             return _provision_models(root, timeout=options.timeout)
+        if options.command == "provision-user":
+            return _provision_user(root, timeout=options.timeout)
+        if options.command == "observe-continue-egress":
+            return _observe_continue_egress(
+                root,
+                samples=options.samples,
+                requested_artifact=options.artifact,
+            )
         if options.command == "privacy":
             return _privacy(root, strict=options.strict)
         if options.command == "cost":
@@ -432,6 +508,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         BackupError,
         BenchmarkError,
         ConfigError,
+        ContinueEgressError,
         OSError,
         ValueError,
         WebUIProvisionError,

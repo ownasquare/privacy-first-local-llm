@@ -10,7 +10,11 @@ from urllib.request import Request
 import pytest
 
 import local_llm_ops.webui as webui
-from local_llm_ops.webui import WebUIProvisionError, provision_chat_models
+from local_llm_ops.webui import (
+    WebUIProvisionError,
+    provision_chat_models,
+    provision_standard_user,
+)
 
 EXPECTED_CAPABILITIES = {
     "file_upload": True,
@@ -90,6 +94,208 @@ def models_config(default_model: str | None = "qwen3:4b") -> dict[str, object]:
 
 def model_catalog(*model_ids: str) -> dict[str, object]:
     return {"data": [{"id": model_id} for model_id in model_ids]}
+
+
+def user_inventory(*users: dict[str, object]) -> dict[str, object]:
+    return {"users": list(users), "total": len(users)}
+
+
+def standard_user_record(role: str = "user") -> dict[str, object]:
+    return {
+        "id": "standard-user-id",
+        "name": "Daily Workspace",
+        "email": "workspace@local.invalid",
+        "role": role,
+    }
+
+
+def standard_user_permissions(
+    *, call: bool = False, stt: bool = False, tts: bool = False
+) -> dict[str, object]:
+    return {"chat": {"call": call, "stt": stt, "tts": tts}}
+
+
+def test_provision_standard_user_creates_exact_user_role_and_validates_permissions() -> None:
+    opener = FakeOpener(
+        [
+            {"token": "admin-private-token", "role": "admin", "id": "admin-id"},
+            user_inventory(
+                {
+                    "id": "admin-id",
+                    "name": "Administrator",
+                    "email": "admin@local.invalid",
+                    "role": "admin",
+                }
+            ),
+            {
+                "token": "unused-created-user-token",
+                **standard_user_record(),
+            },
+            {"token": "standard-private-token", **standard_user_record()},
+            standard_user_permissions(),
+        ]
+    )
+
+    result = provision_standard_user(
+        base_url="http://127.0.0.1:3000",
+        admin_email="admin@local.invalid",
+        admin_password="admin-private-password",
+        user_name="Daily Workspace",
+        user_email="workspace@local.invalid",
+        user_password="standard-private-password",
+        opener=opener,
+    )
+
+    assert result.created is True
+    assert result.role == "user"
+    assert result.call_enabled is False
+    assert result.stt_enabled is False
+    assert result.tts_enabled is False
+    assert [request.method for request in opener.requests] == ["POST", "GET", "POST", "POST", "GET"]
+    assert opener.requests[0].full_url.endswith("/api/v1/auths/signin")
+    assert opener.requests[1].full_url.endswith("/api/v1/users/all")
+    assert opener.requests[1].get_header("Authorization") == "Bearer admin-private-token"
+    assert opener.requests[2].full_url.endswith("/api/v1/auths/add")
+    assert request_json(opener.requests[2]) == {
+        "name": "Daily Workspace",
+        "email": "workspace@local.invalid",
+        "password": "standard-private-password",
+        "role": "user",
+    }
+    assert opener.requests[2].get_header("Authorization") == "Bearer admin-private-token"
+    assert opener.requests[3].full_url.endswith("/api/v1/auths/signin")
+    assert opener.requests[4].full_url.endswith("/api/v1/users/permissions")
+    assert opener.requests[4].get_header("Authorization") == "Bearer standard-private-token"
+
+
+def test_provision_standard_user_is_idempotent() -> None:
+    opener = FakeOpener(
+        [
+            {"token": "admin-private-token", "role": "admin", "id": "admin-id"},
+            user_inventory(standard_user_record()),
+            {"token": "standard-private-token", **standard_user_record()},
+            standard_user_permissions(),
+        ]
+    )
+
+    result = provision_standard_user(
+        base_url="http://localhost:3000",
+        admin_email="admin@local.invalid",
+        admin_password="admin-private-password",
+        user_name="Daily Workspace",
+        user_email="workspace@local.invalid",
+        user_password="standard-private-password",
+        opener=opener,
+    )
+
+    assert result.created is False
+    assert result.role == "user"
+    assert len(opener.requests) == 4
+    assert all(not request.full_url.endswith("/api/v1/auths/add") for request in opener.requests)
+
+
+@pytest.mark.parametrize("role", ["admin", "pending"])
+def test_provision_standard_user_rejects_non_user_inventory_role(role: str) -> None:
+    opener = FakeOpener(
+        [
+            {"token": "admin-private-token", "role": "admin", "id": "admin-id"},
+            user_inventory(standard_user_record(role)),
+        ]
+    )
+
+    with pytest.raises(WebUIProvisionError, match="standard-user role"):
+        provision_standard_user(
+            base_url="http://127.0.0.1:3000",
+            admin_email="admin@local.invalid",
+            admin_password="admin-private-password",
+            user_name="Daily Workspace",
+            user_email="workspace@local.invalid",
+            user_password="standard-private-password",
+            opener=opener,
+        )
+
+
+@pytest.mark.parametrize("enabled", ["call", "stt", "tts"])
+def test_provision_standard_user_rejects_audio_enabled_readback(enabled: str) -> None:
+    permissions = {"call": False, "stt": False, "tts": False}
+    permissions[enabled] = True
+    opener = FakeOpener(
+        [
+            {"token": "admin-private-token", "role": "admin", "id": "admin-id"},
+            user_inventory(standard_user_record()),
+            {"token": "standard-private-token", **standard_user_record()},
+            {"chat": permissions},
+        ]
+    )
+
+    with pytest.raises(WebUIProvisionError, match="permission readback"):
+        provision_standard_user(
+            base_url="http://127.0.0.1:3000",
+            admin_email="admin@local.invalid",
+            admin_password="admin-private-password",
+            user_name="Daily Workspace",
+            user_email="workspace@local.invalid",
+            user_password="standard-private-password",
+            opener=opener,
+        )
+
+
+def test_provision_standard_user_rejects_non_user_signin_role() -> None:
+    opener = FakeOpener(
+        [
+            {"token": "admin-private-token", "role": "admin", "id": "admin-id"},
+            user_inventory(standard_user_record()),
+            {"token": "standard-private-token", **standard_user_record("pending")},
+        ]
+    )
+
+    with pytest.raises(WebUIProvisionError, match="standard-user sign-in"):
+        provision_standard_user(
+            base_url="http://127.0.0.1:3000",
+            admin_email="admin@local.invalid",
+            admin_password="admin-private-password",
+            user_name="Daily Workspace",
+            user_email="workspace@local.invalid",
+            user_password="standard-private-password",
+            opener=opener,
+        )
+
+
+def test_user_provision_errors_never_include_credentials_or_response_body() -> None:
+    opener = FakeOpener(
+        [
+            {"token": "admin-private-token", "role": "admin", "id": "admin-id"},
+            {
+                "detail": "response-body-sentinel",
+                "email": "workspace@local.invalid",
+                "token": "standard-private-token",
+            },
+        ]
+    )
+
+    with pytest.raises(WebUIProvisionError) as raised:
+        provision_standard_user(
+            base_url="http://127.0.0.1:3000",
+            admin_email="admin@local.invalid",
+            admin_password="admin-private-password",
+            user_name="Daily Workspace",
+            user_email="workspace@local.invalid",
+            user_password="standard-private-password",
+            opener=opener,
+        )
+
+    message = str(raised.value)
+    for sentinel in (
+        "admin@local.invalid",
+        "admin-private-password",
+        "workspace@local.invalid",
+        "standard-private-password",
+        "admin-private-token",
+        "standard-private-token",
+        "response-body-sentinel",
+        "admin-id",
+    ):
+        assert sentinel not in message
 
 
 def test_default_model_payload_uses_workbench_presentation() -> None:

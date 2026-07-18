@@ -82,6 +82,17 @@ class ProvisionResult:
 
 
 @dataclass(frozen=True)
+class UserProvisionResult:
+    """Non-secret confirmation of the daily account's effective access boundary."""
+
+    created: bool
+    role: str
+    call_enabled: bool
+    stt_enabled: bool
+    tts_enabled: bool
+
+
+@dataclass(frozen=True)
 class _Session:
     token: str
     user_id: str
@@ -226,6 +237,7 @@ def _sign_in(
     password: str,
     opener: _Opener,
     timeout: float,
+    required_role: str = "admin",
 ) -> _Session:
     response = _request_json(
         base_url,
@@ -251,11 +263,87 @@ def _sign_in(
         )
     ):
         raise WebUIProvisionError("Open WebUI sign-in response did not include a session token")
-    if role != "admin":
-        raise WebUIProvisionError("Open WebUI provisioning requires an administrator account")
+    if role != required_role:
+        if required_role == "admin":
+            raise WebUIProvisionError("Open WebUI provisioning requires an administrator account")
+        raise WebUIProvisionError(
+            "Open WebUI standard-user sign-in did not confirm the required role"
+        )
     if not isinstance(user_id, str) or not user_id:
         raise WebUIProvisionError("Open WebUI sign-in response did not include an account ID")
     return _Session(token=token, user_id=user_id)
+
+
+def _standard_user_exists(response: object, *, user_email: str) -> bool:
+    if not isinstance(response, dict):
+        raise WebUIProvisionError("Open WebUI user inventory response has an invalid shape")
+    users = response.get("users")
+    total = response.get("total")
+    if (
+        not isinstance(users, list)
+        or not isinstance(total, int)
+        or isinstance(total, bool)
+        or total != len(users)
+    ):
+        raise WebUIProvisionError("Open WebUI user inventory response has an invalid shape")
+
+    matches: list[dict[str, object]] = []
+    for item in users:
+        if (
+            not isinstance(item, dict)
+            or not isinstance(item.get("email"), str)
+            or not isinstance(item.get("role"), str)
+        ):
+            raise WebUIProvisionError("Open WebUI user inventory response has an invalid shape")
+        if item["email"].casefold() == user_email.casefold():
+            matches.append(item)
+    if len(matches) > 1:
+        raise WebUIProvisionError("Open WebUI user inventory response is ambiguous")
+    if not matches:
+        return False
+    if matches[0]["role"] != "user":
+        raise WebUIProvisionError(
+            "Open WebUI standard-user role readback did not confirm readiness"
+        )
+    return True
+
+
+def _confirm_created_standard_user(
+    response: object,
+    *,
+    user_name: str,
+    user_email: str,
+) -> None:
+    if (
+        not isinstance(response, dict)
+        or response.get("name") != user_name
+        or not isinstance(response.get("email"), str)
+        or response["email"].casefold() != user_email.casefold()
+        or response.get("role") != "user"
+    ):
+        raise WebUIProvisionError(
+            "Open WebUI standard-user creation readback did not confirm readiness"
+        )
+
+
+def _standard_user_permissions(response: object) -> tuple[bool, bool, bool]:
+    if not isinstance(response, dict) or not isinstance(response.get("chat"), dict):
+        raise WebUIProvisionError(
+            "Open WebUI standard-user permission readback has an invalid shape"
+        )
+    chat = response["chat"]
+    call_enabled = chat.get("call")
+    stt_enabled = chat.get("stt")
+    tts_enabled = chat.get("tts")
+    if any(not isinstance(value, bool) for value in (call_enabled, stt_enabled, tts_enabled)):
+        raise WebUIProvisionError(
+            "Open WebUI standard-user permission readback has an invalid shape"
+        )
+    if call_enabled or stt_enabled or tts_enabled:
+        raise WebUIProvisionError(
+            "Open WebUI standard-user permission readback did not confirm readiness"
+        )
+    return call_enabled, stt_enabled, tts_enabled
 
 
 def _model_record(response: object, model_id: str) -> _ModelRecord:
@@ -911,4 +999,100 @@ def provision_chat_models(
         updated=tuple(updated),
         existing=tuple(existing),
         retired=retired,
+    )
+
+
+def provision_standard_user(
+    *,
+    base_url: str,
+    admin_email: str,
+    admin_password: str,
+    user_name: str,
+    user_email: str,
+    user_password: str,
+    timeout: float = 10.0,
+    opener: _Opener = _local_urlopen,
+) -> UserProvisionResult:
+    """Create or confirm one least-privilege daily account over exact loopback HTTP.
+
+    Credentials, session tokens, user identifiers, and response bodies stay in memory. The
+    returned value contains only the effective non-secret role and audio-control boundary.
+    """
+
+    if not math.isfinite(timeout) or timeout <= 0:
+        raise WebUIProvisionError("Open WebUI provisioning timeout must be positive and finite")
+    normalized_url = _loopback_base_url(base_url)
+    credentials = (
+        admin_email,
+        admin_password,
+        user_name,
+        user_email,
+        user_password,
+    )
+    if any(not isinstance(value, str) or not value for value in credentials):
+        raise WebUIProvisionError("Open WebUI user provisioning credentials are required")
+
+    admin_session = _sign_in(
+        normalized_url,
+        email=admin_email,
+        password=admin_password,
+        opener=opener,
+        timeout=timeout,
+    )
+    inventory = _request_json(
+        normalized_url,
+        "/api/v1/users/all",
+        operation="user inventory lookup",
+        method="GET",
+        opener=opener,
+        timeout=timeout,
+        token=admin_session.token,
+    )
+    exists = _standard_user_exists(inventory, user_email=user_email)
+    if not exists:
+        created_response = _request_json(
+            normalized_url,
+            "/api/v1/auths/add",
+            operation="standard-user creation",
+            method="POST",
+            opener=opener,
+            timeout=timeout,
+            token=admin_session.token,
+            payload={
+                "name": user_name,
+                "email": user_email,
+                "password": user_password,
+                "role": "user",
+            },
+        )
+        _confirm_created_standard_user(
+            created_response,
+            user_name=user_name,
+            user_email=user_email,
+        )
+
+    user_session = _sign_in(
+        normalized_url,
+        email=user_email,
+        password=user_password,
+        opener=opener,
+        timeout=timeout,
+        required_role="user",
+    )
+    permission_response = _request_json(
+        normalized_url,
+        "/api/v1/users/permissions",
+        operation="standard-user permission lookup",
+        method="GET",
+        opener=opener,
+        timeout=timeout,
+        token=user_session.token,
+    )
+    call_enabled, stt_enabled, tts_enabled = _standard_user_permissions(permission_response)
+    return UserProvisionResult(
+        created=not exists,
+        role="user",
+        call_enabled=call_enabled,
+        stt_enabled=stt_enabled,
+        tts_enabled=tts_enabled,
     )
