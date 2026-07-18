@@ -172,8 +172,8 @@ After successful online provisioning:
 3. Run a cached local chat and already-indexed knowledge query.
 4. Attempt separate bounded public-IP connections from Open WebUI and the loopback relay; require
    both to fail without printing response bodies.
-5. Confirm both relay-published loopback endpoints still work: Open WebUI at `127.0.0.1:3000` and
-   Ollama at `127.0.0.1:11435`.
+5. Confirm both relay-published loopback endpoints still work using the configured `WEBUI_PORT`
+   and `OLLAMA_PORT`; keep current-run numeric values in the dated host-status evidence only.
 6. If native Ollama is used, test its firewall/egress separately; container proof does not cover it.
 
 Do not remove network isolation to make a missing model/image download succeed. Exit offline mode

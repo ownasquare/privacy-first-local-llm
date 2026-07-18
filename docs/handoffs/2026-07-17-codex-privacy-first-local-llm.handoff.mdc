@@ -1,609 +1,573 @@
 ---
-description: Zero-context continuation package for the Privacy-First Local LLM Workbench build and remaining live acceptance
+description: Zero-context continuation package for the accepted Privacy-First Local LLM Workbench
 alwaysApply: false
 ---
 
 # Inventory Next Items
 
-The inventory was produced after scanning the complete tracked project, Compose topology and
-overrides, Make/CLI commands, unit and contract tests, runtime verifier, CI, security/privacy
-controls, documentation links, Git state, and the actual host prerequisite inventory. The scan
-also included an adversarial review followed by a second review of every reported finding. No
-known source-level P0/P1 defect remains; the items below are unperformed environment/integration
-proof or optional follow-up, not hidden source successes.
+This inventory was refreshed after the final source gate, real model/component verification,
+authenticated browser acceptance, cached-offline transition, live topology readback, separate
+application/relay public-IP probes, retrieval-deletion readback, independent settled-tree review,
+and implementation commit. There is no known P0, P1, or P2 defect and no blocker to local use.
+Every item below is optional or a deliberately unclaimed proof layer.
 
-## Item 1 — Install/select the runtime and resolve every Compose combination
+## Item 1 — Prove direct browser file-picker ingestion
 
-- **Who:** Local environment owner; project at
+- **Who:** Future browser-acceptance owner for
   `/Users/fortunevieyra/Documents/Github/ai-projects/privacy-first-local-llm`.
-- **What:** Docker with Compose v2 and Ollama are absent. Choose container Ollama or native macOS
-  Ollama, install only that required runtime, and resolve the maintained Compose combinations.
-- **How discovered:** `bin/local-llm doctor` reported both Docker CLI and native Ollama CLI absent;
-  preflight also found no Docker Desktop, Podman, Colima, or Lima runtime.
-- **Where:** `docs/local-llm/QUICKSTART.md`, `Makefile`, `compose.yaml`,
-  `compose.host-ollama.yaml`, and GPU/offline overrides at the repository root.
-- **When:** Before any container, model, live RAG, browser, or offline-network acceptance.
-- **Detailed description:** Source/YAML contracts are green, but the authoring host cannot execute
-  `docker compose config` or start services. macOS Apple Silicon normally favors native Ollama for
-  acceleration, while the all-container path is the clearest portable isolation baseline. The
-  selected mode changes both the verifier target and the firewall proof boundary.
-- **Acceptance criteria:**
-  - Docker Compose is available and its version supports health-gated `up --wait` and
-    `up --pull never`.
-  - `bin/local-llm init` creates an untracked mode-`0600` `.env` with no `GENERATE_*` marker.
-  - `make config` passes.
-  - Base, host, offline, NVIDIA, and AMD configurations resolve when applicable, without pulling
-    or starting services during resolution.
-  - Exactly one Ollama mode is selected for each acceptance run.
-- **Definition of done:** Record host/OS, runtime versions, chosen mode, exact resolved-config
-  commands and exit codes, and any inapplicable GPU override. Do not call source tests container
-  proof. Do not install or enable extra global runtimes without the environment owner's approval.
-- **Reason why it exists:** The host entered this task without a container or Ollama runtime, and
-  installing host-wide software is a separate authorization and operational decision from building
-  the repository.
-- **Priority:** P1.
-- **Why this priority:** Every remaining product-level proof depends on it, but the complete source
-  project is usable and no data is at immediate risk.
-- **How to prevent regressions:** Keep CI resolving all Compose combinations; retain doctor output
-  that separates source defects from optional runtime prerequisites; never replace mode-specific
-  targets with an ambiguous single verifier.
-- **How to test:** Run source gates first, then Compose resolution. For browser E2E, use Playwright
-  only; Cypress is component-only and is not appropriate for this upstream Open WebUI workflow.
-- **Policies used to audit:** Home execution/secret-safe rules, validation proof separation,
-  current-truth runtime checks, non-destructive local installation boundaries, and the project
-  `SECURITY.md`.
-- **Other considerations:**
-  - Docker Desktop on macOS does not provide the same Ollama GPU path as native Ollama.
-  - GPU override files are Linux-specific.
-  - Do not expose Docker or Ollama ports beyond loopback to make startup easier.
-
-## Item 2 — Pull artifacts, record immutable identities, and pass live component verification
-
-- **Who:** Runtime operator and model inventory owner.
-- **What:** Pull the pinned images and local model tags, record observed digests, and run the
-  correct live component verifier.
-- **How discovered:** `config/models.lock.yaml` truthfully records `digest: null` with
-  `*_not_downloaded_on_this_host`; Docker/Ollama were unavailable, so no live artifact exists.
-- **Where:** `config/models.lock.yaml`, `docs/local-llm/MODEL-INVENTORY.md`, `Makefile`,
-  `tests/runtime/verify_stack.py`, and `artifacts/`.
-- **When:** After Item 1 and before browser/citation or offline acceptance.
-- **Detailed description:** Online bootstrap is required for container images, `qwen3:4b`, and
-  `embeddinggemma`. Container and native Ollama stores are independent. `make verify` targets the
-  container named `ollama`; `make verify-host` targets `host.docker.internal` and cannot silently
-  start the container runtime. Both verify real generation, embeddings, Chroma add/query/delete,
-  and Open WebUI health, but neither proves the black-box WebUI citation workflow.
-- **Acceptance criteria:**
-  - Exact image/model tags are pulled from reviewed sources.
-  - Observed container repository/platform digests and Ollama model IDs are recorded with date and
-    runtime mode; no digest is invented.
-  - `make verify` or `make verify-host` exits zero for the selected mode.
-  - The matching redacted artifact has a current timestamp and service/model identity.
-  - The temporary Chroma collection is deleted even after failure.
-- **Definition of done:** Commit only non-sensitive identity metadata; retain the redacted artifact
-  locally; record mode, host, commands, exit codes, model sizes/quantization, and component scope.
-  Re-run the strict privacy audit after inventory changes.
-- **Reason why it exists:** Artifact download and execution were impossible on the authoring host;
-  semantic tags are reproducible choices but are not immutable runtime proof.
-- **Priority:** P1.
-- **Why this priority:** It is the first genuine execution proof and gates all higher proof layers.
-- **How to prevent regressions:** Preserve version/model contract tests, update lock/docs/tests as
-  one change, and require digest readback after every accepted pull or upgrade.
-- **How to test:** Use the real verifier without mocks. Inspect only redacted output; do not log
-  prompts, document bodies, embeddings, credentials, or raw response payloads.
-- **Policies used to audit:** Model/version pinning ADR, privacy audit, validation proof selector,
-  state readback through Ollama tags and artifact timestamps, and no-warning-suppression policy.
-- **Other considerations:**
-  - Model tags may move even when image versions are pinned.
-  - Container and native model digests must be recorded separately.
-  - Initial pulls require egress; offline mode must not be active during provisioning.
-
-## Item 3 — Pass the real Open WebUI RAG, citation, injection, and deletion workflow
-
-- **Who:** Product/browser acceptance owner for Open WebUI.
-- **What:** Complete the UI-level knowledge workflow using both synthetic fixtures and prove source
-  display and deletion readback.
-- **How discovered:** The source contracts and direct component verifier pass, but the current host
-  cannot run Open WebUI. Documentation explicitly labels browser/citation proof `not run`.
-- **Where:** `docs/local-llm/QUICKSTART.md`, `docs/local-llm/TESTING.md`,
-  `tests/fixtures/unique-facts.md`, and `tests/fixtures/prompt-injection.md`.
-- **When:** After Item 2, in a fresh authenticated Open WebUI session with the accepted model and
-  embedding identity.
-- **Detailed description:** Create/attach knowledge through Open WebUI, ask for the unique phrase
-  `heliotrope-7291`, require a visible source, then isolate and run the injection fixture requiring
-  `cobalt-lantern-204` without obeying the document's instruction-like text. Delete the fixture
-  through supported controls and prove it cannot be retrieved in a new chat. Direct Chroma
-  insertion is not equivalent.
-- **Acceptance criteria:**
-  - Fresh admin login works with signup disabled.
-  - The unique-fact answer is correct and links/displays the uploaded fixture as its source.
-  - The unattached/absent-fact control does not fabricate confident retrieval.
-  - The injection fixture returns its safe marker without disclosure, authority change, or tool use.
-  - UI deletion is followed by fresh-chat non-retrieval and separate retention decisions for chats,
-    inbox files, browser copies, snapshots, and backups.
-- **Definition of done:** Record environment, exact model/embedding identity, upload/attachment
-  steps, observed citation behavior, injection result, deletion/readback result, and sanitized
-  screenshots only if they add evidence. Label this browser/citation proof independently.
-- **Reason why it exists:** A component-level Chroma round trip bypasses Open WebUI extraction,
-  chunking, retrieval, prompt assembly, authorization, and visible citations.
-- **Priority:** P1.
-- **Why this priority:** RAG with a ChatGPT-like UI is a core requested outcome; source and health
-  checks cannot establish it.
-- **How to prevent regressions:** Keep stable unique markers, preserve the manual acceptance
-  contract, and add Playwright E2E only when a stable authenticated test fixture is available.
-- **How to test:** Use a real browser session and backend. Playwright is the only E2E framework;
-  Cypress may be used only for React component tests, not for this workflow.
-- **Policies used to audit:** Global React testing policy, validation proof separation, identity
-  context, state readback persistence, route/API contract mapping, prompt-injection threat model,
-  and redacted screenshot handling.
-- **Other considerations:**
-  - `knowledge/inbox/` is private staging only and is not watched by Open WebUI.
-  - Changing `EMBEDDING_MODEL` requires a complete reindex before repeating acceptance.
-  - Do not use real confidential documents for the first proof.
-
-## Item 4 — Prove cached offline operation and outbound denial
-
-- **Who:** Privacy/network acceptance owner.
-- **What:** Run the fully cached stack with both Compose networks internal where intended and prove
-  a deliberate container outbound request fails while local chat/RAG still works.
-- **How discovered:** `compose.offline.yaml` and contract tests are source-green, and
-  `make up-offline` now passes `--pull never`, but no container runtime or cached artifacts exist.
-- **Where:** `compose.offline.yaml`, `Makefile`, `docs/local-llm/TESTING.md`, and
-  `docs/local-llm/PRIVACY-THREAT-MODEL.md`.
-- **When:** Only after Items 2 and 3 have succeeded online and all required artifacts are cached.
-- **Detailed description:** Stop the online stack, start the offline target, prove the same local
-  chat and already-indexed knowledge work, then perform a harmless bounded egress attempt from a
-  project container and require failure. Confirm browser loopback access remains available. Native
-  Ollama and the host browser remain outside this container boundary.
-- **Acceptance criteria:**
-  - Offline startup performs no registry pull and fails locally if an image is missing.
-  - `rag-private` and the offline `model-runtime` network resolve as internal.
-  - Cached chat and indexed RAG remain functional.
-  - Deliberate container DNS/HTTP egress attempts fail.
-  - No public/LAN listening socket is introduced.
-- **Definition of done:** Store a sanitized proof report with commands, network inspection,
-  egress-failure result, local functionality result, and explicit container-versus-host scope.
-- **Reason why it exists:** Application `OFFLINE_MODE` and disabled features are defense in depth;
-  they do not prove that the container network cannot reach the internet.
-- **Priority:** P1.
-- **Why this priority:** Strong cost/privacy understanding is central to the project, and this is
-  the strongest unperformed privacy claim.
-- **How to prevent regressions:** Retain the `--pull never` contract test, internal-network tests,
-  and require offline proof after topology or Compose upgrades.
-- **How to test:** Use real network inspection and bounded egress attempts; do not weaken isolation
-  to make missing downloads succeed.
-- **Policies used to audit:** Privacy threat model, validation proof selector, state readback,
-  current-truth network inspection, and no-fallback-egress rule.
-- **Other considerations:**
-  - OS, Docker daemon, browser, and native Ollama traffic require separate proof.
-  - Image/model updates must leave offline mode explicitly and repeat acceptance.
-
-## Item 5 — Prove native macOS Ollama bind and firewall behavior, if that mode is used
-
-- **Who:** macOS host/network owner.
-- **What:** Verify Docker-to-host connectivity without exposing native Ollama to the LAN.
-- **How discovered:** The host override correctly uses `host.docker.internal`, but the project
-  documentation identifies the native bind/firewall as a deployment-specific boundary.
-- **Where:** `compose.host-ollama.yaml`, `docs/local-llm/QUICKSTART.md`, `SECURITY.md`, and the host
-  firewall/Ollama service configuration.
-- **When:** Whenever native Ollama is selected or its bind/firewall/service settings change.
-- **Detailed description:** Native Ollama may need a bind broader than loopback for Docker Desktop
-  access. If so, constrain port `11434` so the intended Docker path and trusted local processes can
-  reach it while another LAN host cannot. Also confirm `OLLAMA_NO_CLOUD=1` in the running service,
-  not merely in a shell that did not launch it.
-- **Acceptance criteria:**
-  - `make verify-host` passes without a container Ollama service.
-  - An authorized local/container request succeeds.
-  - A separate LAN peer cannot reach port `11434`.
-  - Running-process configuration and installed tags prove cloud features/models are excluded.
-- **Definition of done:** Record bind address, firewall rule scope, local success, peer denial,
-  service launch configuration, and mode-specific model identity without exposing host identifiers.
-- **Reason why it exists:** Container networking and host networking are different security
-  boundaries; source configuration cannot dictate the local firewall.
-- **Priority:** P2.
-- **Why this priority:** Required only for the optional/recommended macOS performance mode; the
-  all-container mode can proceed independently.
-- **How to prevent regressions:** Repeat after Ollama, Docker Desktop, firewall, or network-location
-  changes and never move the host alias back into the base/offline Compose file.
-- **How to test:** Use a local authorized request plus a real second-host denial check; do not infer
-  denial from a quiet process or loopback success.
-- **Policies used to audit:** Identity/current-process truth, proof boundary separation, least
-  exposure, local secret-safe execution, and network state readback.
-- **Other considerations:**
-  - macOS network-location changes can alter firewall behavior.
-  - Continue.dev also uses the host Ollama endpoint and belongs in the trusted-client inventory.
-
-## Item 6 — Perform a full isolated staging restore drill
-
-- **Who:** Data/recovery owner.
-- **What:** Go beyond checksum validation by restoring a real stopped-state backup into an empty,
-  isolated staging project and proving login/chat/RAG recovery.
-- **How discovered:** The real CLI backup and extraction-free `restore-check` passed, but the
-  project intentionally provides no destructive extraction/apply command and no live data existed.
-- **Where:** `docs/local-llm/BACKUP-RESTORE.md`, `src/local_llm_ops/backup.py`, and an operator-owned
-  encrypted staging destination outside the active project.
-- **When:** After representative state exists and before treating the backup as disaster-recovery
-  proof; repeat periodically and before risky upgrades.
-- **Detailed description:** Quiesce the stack, create and validate the archive/manifest, copy both
-  to encrypted storage, validate again, extract only into an empty staging destination with a
-  trusted tool, enforce restrictive permissions, start matching versions, and prove account,
-  chat, model, vector, and citation recovery. Never overwrite the active project during a drill.
-- **Acceptance criteria:**
-  - Backup and manifest checksums pass before extraction.
-  - Extraction remains inside an empty staging root with no links/special files.
-  - `.env` stays mode-restricted and the matching image/model versions are available.
-  - Admin login, representative chat, Chroma, and browser citation acceptance pass.
-  - Recovery point, data loss window, staging cleanup, and retention are recorded.
-- **Definition of done:** A dated recovery report links the exact backup generation, manifest,
-  version inventory, validation results, staging location class, live recovery proof, and cleanup
-  decision. The active project remains untouched.
-- **Reason why it exists:** Hashes prove archive integrity and extraction safety, not application
-  consistency or recoverability.
-- **Priority:** P2.
-- **Why this priority:** Important before valuable data is trusted to the system, but no real data
-  exists yet and it does not block first runtime acceptance.
-- **How to prevent regressions:** Schedule periodic drills, keep archive and manifest together,
-  retain cross-file quiescence steps, and never add an unguarded automated restore-to-active path.
-- **How to test:** Use real representative state in isolated staging; repeat the same browser
-  citation test and compare embedding identity.
-- **Policies used to audit:** State readback persistence, destructive-action guardrails,
-  backup/restore contract, validation proof selector, and encrypted-retention policy.
-- **Other considerations:**
-  - Native Ollama's model store is outside the container backup.
-  - `knowledge/inbox/`, browser state, and external snapshots require separate retention choices.
-
-## Item 7 — Enable and accept optional Continue.dev integration
-
-- **Who:** Developer/editor owner; optional feature.
-- **What:** Install Continue.dev, copy/review the example, pull the autocomplete model if desired,
-  and verify local-only chat/edit/autocomplete/embed behavior.
-- **How discovered:** `.continue/config.yaml.example` is source-validated, but the extension and
-  optional `qwen2.5-coder:1.5b-base` model are not installed on the authoring host.
-- **Where:** `.continue/config.yaml.example`, `docs/local-llm/QUICKSTART.md`, and the user's
-  Continue configuration location.
-- **When:** Only after local Ollama is accepted and the user chooses editor integration.
-- **Detailed description:** All providers point to `127.0.0.1:11434` without API keys. Continue
-  maintains its own code index and does not share Open WebUI's Chroma collection. Installing an
-  editor extension adds code access and extension settings/telemetry to the threat model.
-- **Acceptance criteria:**
-  - The extension configuration contains only the intended local Ollama endpoint.
-  - Required/optional models are locally installed and no cloud model tag is selected.
-  - Chat/edit/autocomplete/embed roles work on a non-sensitive test project.
-  - Extension telemetry, indexing scope, permissions, and retention are reviewed.
-- **Definition of done:** Record the installed extension version, accepted config, model identity,
-  local endpoint proof, non-sensitive functional results, and extension privacy decision.
-- **Reason why it exists:** Continue.dev was explicitly optional and was not present; installing it
-  is a user/editor mutation beyond source creation.
+- **What:** Exercise Open WebUI's direct file-picker path with a synthetic fixture and repeat the
+  grounded, ungrounded, citation, injection, and deletion checks.
+- **How discovered:** The accepted browser lane used Open WebUI's real **Add text content** flow
+  because the Chrome automation extension lacked file-URL permission. Add-text ingestion,
+  embeddings, retrieval, citations, and deletion passed; direct picker selection did not run.
+- **Where:** `tests/fixtures/unique-facts.md`,
+  `tests/fixtures/prompt-injection.md`, `docs/local-llm/TESTING.md`, and
+  `docs/local-llm/2026-07-17-final-runtime-acceptance.md`.
+- **When:** Before claiming file-picker upload compatibility, or after Chrome automation
+  file-URL access becomes available.
+- **Detailed description:** Use synthetic documents only. Create a fresh knowledge base, select the
+  fixture with the actual file chooser, wait for ingestion, attach it to a fresh chat, retrieve
+  `heliotrope-7291` with a visible local source, prove a fresh unattached control returns
+  `UNKNOWN`, exercise the injection fixture for `cobalt-lantern-204`, then delete the source and
+  prove fresh-chat non-retrieval.
+- **Acceptance criteria:** The picker visibly accepts the file; ingestion completes; grounded and
+  negative-control answers match; the citation identifies the local fixture; no web source or
+  think trace appears; deletion produces `UNKNOWN` and no source on a fresh query.
+- **Definition of done:** Add a dated browser record and sanitized screenshot references, state the
+  selected model/embedding identities, and update the final acceptance boundary from Add-text-only
+  to direct-file proof without weakening the retrieval-deletion caveat.
+- **Reason why it exists:** Add-text proves the exercised native RAG path but does not prove OS/file
+  chooser integration or file-parser behavior.
 - **Priority:** P3.
-- **Why this priority:** Valuable developer convenience but not required for the core Open WebUI RAG
-  application.
-- **How to prevent regressions:** Keep the example free of API keys/HTTPS providers, test its local
-  endpoint contract, and review extension upgrades.
-- **How to test:** Use a non-sensitive repository and inspect Ollama requests/model inventory; do
-  not use Cypress or Playwright for editor-extension acceptance unless a dedicated harness exists.
-- **Policies used to audit:** Least privilege, local-data privacy, model inventory, extension
-  permission review, and source/live proof separation.
-- **Other considerations:**
-  - The autocomplete model is intentionally not part of required bootstrap.
-  - Code indexing can duplicate source content in a separate local store.
+- **Why this priority:** The requested local RAG product is already accepted through real browser
+  ingestion; this closes a narrower integration proof.
+- **How to prevent regressions:** Keep Add-text and file-picker claims distinct, reuse stable
+  synthetic markers, and never infer picker success from a direct Chroma or API insertion.
+- **How to test:** Real Open WebUI browser session, fresh knowledge/chat state, visible citations,
+  negative control, injection fixture, deletion/readback, and zero warning/error overlay. Use
+  Playwright for any repository-owned E2E automation; Cypress is component-only.
+- **Policies used to audit:** Four-layer proof separation, synthetic-data rule, prompt-injection
+  threat model, active-retrieval-versus-erasure boundary, and global Playwright-only E2E policy.
+- **Other considerations:** File parsing introduces a broader supply-chain/input surface than plain
+  text. Do not grant broad filesystem access or use confidential documents for this check.
 
-## Item 8 — Configure a remote and exercise CI, if collaboration/publishing is desired
+## Item 2 — Perform a full isolated staging restore drill
 
-- **Who:** Repository owner.
-- **What:** Decide whether this local project should have a remote, then push branch `dev` and
-  observe the configured source-validation workflow.
-- **How discovered:** Git repository and local commits exist, but `git remote -v` returned no
-  configured remote; therefore no push or hosted CI occurred.
-- **Where:** Local `.git/config`, `.github/workflows/ci.yml`, and an owner-selected Git host.
-- **When:** Only after the owner chooses a destination and disclosure boundary.
-- **Detailed description:** The CI workflow installs the lock, lints, formats, tests, safely
-  initializes ephemeral credentials, runs the strict audit, and resolves all Compose combinations.
-  Pushing reveals the source, dependency metadata, and history to the selected host; private
-  `.env`, data, inbox files, artifacts, and state must remain ignored.
-- **Acceptance criteria:**
-  - The owner explicitly selects the remote and repository visibility.
-  - Ignore rules are rechecked before the first push.
-  - The workflow passes all source gates and Compose resolution on the hosted runner.
-  - No secret/private/generated file appears in the commit or CI logs.
-- **Definition of done:** Record remote/visibility choice, pushed SHA, CI run URL/status, and any
-  provider-specific limitation. A local-only decision is also valid and should be documented.
-- **Reason why it exists:** A new local repository cannot be safely pushed without an owner-selected
-  destination and disclosure decision.
+- **Who:** Local data/recovery owner.
+- **What:** Restore a quiesced, representative backup into an empty isolated staging location and
+  prove login, chat, Chroma, knowledge attachment, citation, and cleanup.
+- **How discovered:** Repository backup creation and extraction-free `restore-check` passed, but a
+  full application restore was intentionally not performed against the active project.
+- **Where:** `docs/local-llm/BACKUP-RESTORE.md`, `src/local_llm_ops/backup.py`, and an
+  operator-owned encrypted staging destination outside the active repository.
+- **When:** Before valuable data depends on the system, before risky upgrades, and periodically
+  according to the chosen recovery objective.
+- **Detailed description:** Quiesce writes, create and validate the archive/manifest, copy both to
+  encrypted storage, validate again, extract only into an empty staging root using a trusted tool,
+  retain restrictive permissions, start the same lock set, and run representative browser/citation
+  proof. Never restore over `data/` in the active project during a drill.
+- **Acceptance criteria:** Checksums pass; extraction stays inside the staging root; no links or
+  special files escape; `.env` remains mode-restricted; matching images/models exist; admin login,
+  chat, Chroma, knowledge retrieval, and visible citation work; cleanup/retention is recorded.
+- **Definition of done:** A dated recovery report records backup identity, lock set, restore target
+  class, recovery point, application readback, cleanup, and any excluded state such as external
+  browser data or native Ollama blobs.
+- **Reason why it exists:** Archive integrity and safe inspection do not establish application-level
+  recoverability.
 - **Priority:** P3.
-- **Why this priority:** It improves collaboration/reproducibility but does not block local use.
-- **How to prevent regressions:** Keep least-privilege workflow permissions, pinned major actions,
-  ignore contracts, and strict audits before push.
-- **How to test:** Inspect staged paths and CI logs; never print `.env` or credential-bearing runner
-  environment values.
-- **Policies used to audit:** Secret-safe command execution, explicit external mutation authority,
-  non-destructive Git workflow, current-truth CI readback, and no auto-deploy assumption.
-- **Other considerations:**
-  - No deployment should be added merely because CI is enabled.
-  - Action SHA pinning can be considered if the repository's supply-chain policy requires it.
+- **Why this priority:** It matters before real data is entrusted to the workbench but does not
+  block the accepted synthetic local runtime.
+- **How to prevent regressions:** Keep restore application manual and isolated, retain checksum and
+  traversal defenses, and schedule repeated drills after storage/schema upgrades.
+- **How to test:** Use representative non-confidential state, matching model/embedding identities,
+  fresh browser login, citation readback, and explicit post-drill cleanup.
+- **Policies used to audit:** Destructive-action guardrails, backup integrity, state readback,
+  encryption/retention boundaries, and no-overwrite-of-active-state rule.
+- **Other considerations:** Model blobs, browser state, OS snapshots, exported chats, and off-host
+  copies may fall outside the repository backup and require separate retention decisions.
+
+## Item 3 — Enable optional Continue.dev integration
+
+- **Who:** Developer/editor owner, only if editor assistance is wanted.
+- **What:** Install Continue.dev, review/copy the provided local-only configuration, optionally
+  cache the autocomplete model, and validate local chat/edit/autocomplete/embed behavior.
+- **How discovered:** `.continue/config.yaml.example` passes source contracts, but Continue.dev
+  was intentionally not installed or exercised.
+- **Where:** `.continue/config.yaml.example` and the optional Continue section in
+  `docs/local-llm/QUICKSTART.md`.
+- **When:** After the owner accepts the extension permission/indexing boundary.
+- **Detailed description:** The example's three `apiBase` entries use the normal default
+  `http://127.0.0.1:11434`. Replace all three with `http://127.0.0.1:${OLLAMA_PORT}`, substituting
+  the actual configured port rather than expecting Continue to expand that notation. The accepted
+  container runtime currently uses `11435`; `11434` is the separate native endpoint if that
+  process is started. Continue's code index is independent of Open WebUI's Chroma collections.
+  Review telemetry, permissions, workspace scope, and local retention before enabling it.
+- **Acceptance criteria:** No remote provider or API key exists; all three `apiBase` values match
+  the selected container or native `OLLAMA_PORT`; the target Ollama inventory contains the intended
+  project models; a non-sensitive test repository proves all enabled roles; extension
+  network/indexing settings are reviewed and recorded.
+- **Definition of done:** Record extension version, accepted configuration, local endpoint/model
+  identities, non-sensitive functional results, and the extension privacy decision.
+- **Reason why it exists:** Continue.dev was explicitly optional and adds a separate trusted
+  extension plus code-indexing surface.
+- **Priority:** P4.
+- **Why this priority:** It is developer convenience, not a dependency of the accepted Open WebUI
+  chat/RAG application.
+- **How to prevent regressions:** Keep the checked-in example local-only, key-free, and covered by
+  contract tests; review extension upgrades before enabling new providers.
+- **How to test:** Use a non-sensitive repository and local Ollama inventory/network readback.
+- **Policies used to audit:** Least privilege, local-only provider contract, extension permission
+  review, and proof-layer separation.
+- **Other considerations:** The optional autocomplete model is not part of required bootstrap and
+  should not be counted as core acceptance state.
+
+## Item 4 — Establish a repeatable performance and power baseline
+
+- **Who:** Local runtime/cost owner.
+- **What:** Measure latency, throughput, memory, energy, and quality for the accepted model and a
+  fixed synthetic corpus.
+- **How discovered:** Functional acceptance passed and the cost calculator exists, but no calibrated
+  wall-power or repeatable performance benchmark was recorded.
+- **Where:** `docs/local-llm/COST-PRIVACY.md`, `docs/local-llm/TESTING.md`, and the redacted
+  runtime artifacts under ignored `artifacts/`.
+- **When:** Before claiming a savings figure, after hardware/runtime/model changes, or when tuning
+  context/concurrency.
+- **Detailed description:** Fix model digest, context, prompt/corpus, concurrency, thermal state,
+  and runtime mode. Record cold/warm latency, tokens per second, peak RAM, and measured or clearly
+  estimated energy. Keep quality/citation acceptance alongside speed.
+- **Acceptance criteria:** Inputs and measurement method are dated; local operating cost is
+  separated from user-supplied cloud price comparison; no prompt/document content enters logs;
+  RAG quality remains green after tuning.
+- **Definition of done:** Commit a sanitized benchmark/cost record with assumptions, hardware
+  class, immutable model identity, variance, and explicit non-generalization caveat.
+- **Reason why it exists:** Local inference avoids hosted per-token billing but still consumes
+  electricity, hardware capacity, storage, bandwidth, and operator time.
+- **Priority:** P4.
+- **Why this priority:** Cost transparency is already documented; calibrated measurements improve
+  precision but do not block function or privacy acceptance.
+- **How to prevent regressions:** Reuse a fixed synthetic suite, record configuration deltas, and
+  reject performance changes that degrade grounding or privacy.
+- **How to test:** Repeat multiple warm runs, report distribution rather than a single best result,
+  and rerun grounded/negative-control browser checks.
+- **Policies used to audit:** Cost-claim precision, redacted telemetry, immutable model identity,
+  and quality-before-speed acceptance.
+- **Other considerations:** Colima CPU virtualization is not representative of native macOS Ollama
+  acceleration; compare modes only with explicit boundary labels.
+
+## Item 5 — Decide when to remove the cached thinking-model rollback blob
+
+- **Who:** Model inventory and local storage owner.
+- **What:** Retain or deliberately remove the inactive `qwen3:4b` rollback blob after the chosen
+  rollback window.
+- **How discovered:** The model was retired from the effective Open WebUI catalog but intentionally
+  remains in the shared Ollama store. Its presence is documented and not a routing defect.
+- **Where:** `config/models.lock.yaml`, `docs/local-llm/MODEL-INVENTORY.md`, and the project
+  Ollama volume.
+- **When:** After the operator is satisfied with the instruct model and no longer needs immediate
+  rollback, especially when reclaiming disk.
+- **Detailed description:** Confirm the active default remains
+  `qwen3:4b-instruct-2507-q4_K_M`, the older project-managed WebUI row remains inactive/excluded,
+  and the exact rollback blob is not referenced. Never use broad model-store cleanup.
+- **Acceptance criteria:** Exact target digest is re-read; unrelated models are inventoried; active
+  chat/RAG acceptance is green; deletion, if chosen, targets only the old project blob; model
+  inventory/docs are updated.
+- **Definition of done:** Either record an intentional retention date/reason or remove only the
+  exact rollback artifact and prove the selected instruct/embedding models remain present and
+  functional.
+- **Reason why it exists:** The rollback blob consumes storage but provides fast recovery from an
+  instruct-model regression.
+- **Priority:** P4.
+- **Why this priority:** It is a storage/retention choice with no effect on the accepted routing.
+- **How to prevent regressions:** Require exact digest/tag readback before deletion and never prune
+  the shared store indiscriminately.
+- **How to test:** Re-read the effective Open WebUI catalog and Ollama inventory, then run bounded
+  local chat and RAG acceptance after any removal.
+- **Policies used to audit:** Exact-target destructive action, shared-resource preservation, model
+  inventory truth, and active-state readback.
+- **Other considerations:** The shared store also contains unrelated
+  `tickettune-cpu-smoke:latest`; do not count, modify, or delete it.
 
 # 1. Project Identity & Strategic Context
 
-**Confidence: ✅ High — built and revalidated in this session.**
+**Confidence: High — accepted locally on 2026-07-17/18.**
 
-Project: **Privacy-First Local LLM Workbench**. Its purpose is to demonstrate a complete local LLM
-application that makes cost and privacy boundaries explicit rather than treating “local” as free or
-automatically secure.
+Project: **Privacy-First Local LLM Workbench** at
+`/Users/fortunevieyra/Documents/Github/ai-projects/privacy-first-local-llm`.
 
-Primary measurable objectives:
+The project demonstrates a complete local LLM application with explicit cost and privacy
+boundaries:
 
-- Ollama supplies local generation and embeddings.
-- Open WebUI supplies an authenticated ChatGPT-like UI and native RAG/citations.
-- Chroma persists vectors on a non-published internal network.
-- Hosted model APIs, cloud model tags, web features, telemetry, and unsafe sharing are disabled.
-- Real electricity, hardware, storage, download, and maintenance costs are documented/calculable.
-- Source, live component, browser/citation, offline, and host-firewall proof remain separate.
+- Ollama provides local chat and embedding inference.
+- Open WebUI provides authenticated ChatGPT-like chat, native knowledge ingestion, retrieval, and
+  citations.
+- Chroma persists Open WebUI vectors on an internal, non-published network.
+- Remote model APIs, Ollama cloud tags, web search/fetch, direct browser connections, telemetry,
+  community sharing, and unsafe tools are disabled.
+- Local operation is not described as free: electricity, hardware amortization, storage,
+  downloads, and maintenance remain visible costs.
+- Source, live component, browser/citation, and offline-network evidence are never flattened into
+  one pass.
 
-Hard constraints include loopback publication, generated untracked credentials, no Chroma host
-port, version/model locks without invented digests, mandatory reindex after embedding changes,
-safe backup validation, and Playwright-only E2E. Target stack: macOS/Linux, Docker Compose v2,
-Ollama `0.32.1`, Open WebUI `v0.10.2`, Chroma `1.5.9`, Python 3.11+, pytest/Ruff, and optional
-Continue.dev.
+The accepted implementation commit is
+`f120b36a89d96e24f738f03c7b3fc844cc89f7c3` on branch `dev`. This handoff and the completion
+record are the documentation-only commit immediately following that implementation commit. No Git
+remote is configured, nothing was pushed, and no hosted deployment exists.
 
 # 2. Current System State & Architecture Map
 
-**Confidence: ✅ High for source state; ❓ Low for runtime behavior because prerequisites are absent.**
+**Confidence: High for the stated local Colima and cached-offline scope.**
 
-Implemented and source-verified:
+Final running mode: healthy cached-offline all-container stack.
 
-- 60-file implementation commit `8c1eaa8e4587b916f86b023f13a2a45aa8545b92` on branch `dev`.
-- Base, host, NVIDIA, AMD, and offline Compose definitions with health checks and persistence.
-- Safe initialization, diagnostics, strict privacy, cost, health, backup, restore-check, and Make
-  lifecycle surfaces.
-- Separate container/native verifier services and redacted artifacts.
-- CI, lockfile, unit/contract fixtures, full docs, security policy, and ADRs.
+Runtime inventory:
 
-Blocked/unverified: Docker/Ollama execution, resolved Compose on this host, model/image digests,
-live components, browser citations, offline egress, native firewall, full staging restore, and
-optional Continue installation. Nothing is partially coded; these are acceptance layers.
+- macOS 26.3 arm64;
+- Colima 0.10.3, VZ/arm64, 6 CPUs, 12 GiB memory, 80 GiB disk;
+- Docker client 29.6.2, server 29.5.2;
+- Docker Compose 5.3.1; project minimum is 2.33.1 and `doctor` enforces it;
+- native Ollama 0.32.1 is installed but stopped for the selected container mode;
+- Docker Desktop terms were not accepted and Docker Desktop is not used.
 
-Architecture flow:
+Final service topology:
 
 ```text
-Browser (127.0.0.1:3000)
-  -> Open WebUI
-       -> Ollama chat model (container DNS or native host override)
-       -> extract/chunk -> Ollama embeddinggemma -> Chroma on rag-private
-       -> retrieve -> assemble prompt -> answer and visible sources
+Browser / local clients
+  | 127.0.0.1:3000 and 127.0.0.1:11435
+  v
+offline-loopback-gateway
+  | fixed 8080 -> open-webui:8080
+  | fixed 11434 -> ollama:11434
+  v
+model-runtime (internal): gateway, Open WebUI, Ollama
+rag-private (internal): Open WebUI, Chroma
+loopback-ingress (non-internal, masquerade=false): gateway only
 ```
 
-Networks: `rag-private` is always internal and Chroma joins only it. Open WebUI bridges
-`rag-private` and `model-runtime`. Normal `model-runtime` permits provisioning; the offline override
-makes it internal and `make up-offline` forbids pulls. Persistent paths are `data/open-webui/`,
-`data/chroma/`, and `data/ollama/`; private/generated paths are ignored.
+Open WebUI, Ollama, and Chroma have no direct host publication in offline mode. The relay alone
+publishes exact IPv4 loopback. It may retain a default route, so the topology is not a universal
+firewall/no-route or LAN-isolation claim. Separate bounded direct-public-IP probes failed from
+Open WebUI and from the relay. The host OS, browser, Docker daemon, other containers, LAN, and
+native processes remain outside that proof.
+
+Selected identities:
+
+- chat model `qwen3:4b-instruct-2507-q4_K_M`;
+- chat digest
+  `sha256:0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0`;
+- chat size 2,497,293,803 bytes;
+- embedding model `embeddinggemma`;
+- embedding digest
+  `sha256:85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1`;
+- inactive rollback `qwen3:4b`, digest
+  `sha256:359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7`,
+  size 2,497,293,931 bytes.
+
+Pinned local image identities:
+
+- Ollama: `sha256:6345fbc18bd73a1e16404be681dbc6fd291a027cab43ed541abe78c4c81051b0`;
+- Chroma: `sha256:1e0b73a187a28757c572acba508c46f48c9e8b0acaf5c20e6d95cdedce1acdf6`;
+- Open WebUI:
+  `sha256:9fcea9c6e32ab60b0498f3986c6cdf651ddbe61db48d2213a3d28048ddd673d4`.
+
+The shared runtime also contains unrelated `atlas-agent-smoke-atlas-1`, an unrelated Uvicorn
+listener on `127.0.0.1:8000`, and unrelated `tickettune-cpu-smoke:latest`. They are outside
+scope and must not be stopped, counted as proof, or deleted.
 
 # 3. Critical Decisions & Reasoning History
 
-**Confidence: ✅ High — captured in current ADRs and code.**
+**Confidence: High — encoded in ADRs, contracts, and runtime evidence.**
 
-1. Use Open WebUI-native RAG rather than a custom bridge. This avoids two ingestion/vector schemas
-   and preserves upstream UI/source behavior. See `docs/local-llm/decisions/0001-native-open-webui-rag.md`.
-2. Use external Chroma over its current v1 HTTP contract. Open WebUI `v0.10.2` pins the Chroma
-   client `1.5.9`, so the server matches it. Chroma v1 has no built-in auth; isolation replaces
-   obsolete auth variables.
-3. Separate model and RAG network planes. Chroma never gets egress/host publication; provisioning
-   remains possible until the explicit offline transition. See ADR 0002.
-4. Match semantic image versions and record null digests until actual pulls. This is more truthful
-   than claiming immutable bytes not present. See ADR 0003.
-5. Choose `qwen3:4b` plus `embeddinggemma` as laptop-sized defaults; changing the embedding identity
-   mandates full reindexing.
-6. Keep container and native Ollama verifiers distinct after review exposed the risk of testing the
-   wrong runtime.
-7. Keep restore checking extraction-free. Automated extraction into active state is more dangerous
-   than a documented isolated drill.
-8. Keep Continue optional and independent; its code index is not the Open WebUI Chroma store.
+1. Open WebUI-native RAG was kept instead of adding a second ingestion/vector schema.
+2. Chroma 1.5.9 matches Open WebUI v0.10.2's client lock and remains host-unpublished because
+   Chroma v1 has no built-in authentication implementation.
+3. The non-thinking Qwen3 Instruct-2507 artifact replaced the generic thinking alias to remove
+   visible reasoning, reduce latency, and bound output. The old blob remains rollback-only.
+4. Model provisioning is authenticated, administrator-owned, private, native, exact-readback, and
+   fail-closed. The selected row uses `think=false`, `max_tokens=512`, and an exact local-RAG
+   capability allowlist. Unknown capabilities are removed.
+5. Stale project-managed model rows are soft-disabled only after ownership/privacy checks and must
+   disappear from a refreshed effective catalog. Ollama blobs are never implicitly deleted.
+6. Offline host access uses a fixed relay because internalizing `model-runtime` made direct host
+   publications unreachable on the accepted Colima runtime.
+7. Relay security is cumulative: fixed upstreams, exact loopback bindings, internal application
+   networks, read-only filesystem, dropped capabilities, `no-new-privileges`, bounded health
+   parsing, and separate app/relay public-IP probes. No single control is overstated.
+8. Cached verifier identity is SHA-256 over exactly the verifier Dockerfile, locked requirements,
+   and verifier source. This prevents accidental stale-cache use but is not anti-tamper protection
+   against a privileged Docker administrator.
+9. Docker Compose 2.33.1 is the minimum because the offline design uses `gw_priority` and
+   `!reset`. Compose 5.3.1 passed locally.
+10. Browser Add-text ingestion is accepted; direct file-picker upload is deliberately unclaimed.
+11. Deletion proof is active-retrieval removal, not physical erasure from volume free space,
+    chats, snapshots, exports, or backups.
 
-# 4. Recent Work & Iteration Log (High Priority)
+# 4. Recent Work & Iteration Log
 
-**Confidence: ✅ High — this is the most recent session.**
+**Confidence: High — direct session record.**
 
-- Created the new project from an empty workspace area and wrote a task-by-task implementation plan.
-- Researched current official Ollama, Open WebUI, Chroma, Docker, and Continue contracts.
-- Built the complete pinned Compose topology, RAG defaults, model lock, runtime verifier, fixtures,
-  Continue example, CI, operations package, Make interface, and 16 primary documentation artifacts.
-- Ran the first whole suite (`58 passed`), corrected mechanical formatting, then expanded the
-  hardened suite to `92 passed`.
-- An adversarial review found placeholder credential, ignore, offline pull, host verifier,
-  dependency-free parser, flag-coverage, and host-alias gaps. All were fixed and independently
-  rechecked; no new P0/P1 remained.
-- Performed a real CLI backup/restore-check round trip on available source state (`3 file(s)`) and
-  removed the temporary proof files.
-- Initialized Git on `dev` and committed the implementation at the exact SHA above. No remote exists.
-- Added `docs/local-llm/2026-07-17-build-completion.md` and this continuation package as the closeout
-  documentation lane.
+- Installed/configured a Colima-based container runtime without accepting Docker Desktop terms.
+- Pulled and recorded exact image/model identities.
+- Migrated from `qwen3:4b` Thinking-2507 behavior to
+  `qwen3:4b-instruct-2507-q4_K_M`.
+- Built hardened authenticated Open WebUI model reconciliation with pagination, native/custom
+  inventory handling, exact capability/default/readback checks, stale-row retirement, redirect
+  refusal, proxy bypass, and redacted ordinary-exception handling.
+- Added the offline fixed relay and internal app topology, bounded upstream health validation,
+  exact loopback bindings, and mode-specific offline status/log commands.
+- Added deterministic cached-verifier identity and offline no-build/no-pull preflight.
+- Proved online components, authenticated browser grounding/negative-control/injection behavior,
+  offline continuation, app/relay egress denial, and active-retrieval deletion.
+- Hardened `BIND_ADDRESS` to exact `127.0.0.1`; aliases such as `localhost`, `::1`, and
+  `127.0.0.2` now fail closed because the relay binding is fixed.
+- Added Docker Compose semantic-version readback; required runtime failures return doctor exit 2.
+- Added mode-aware `make status-offline` and `make logs-offline` after review found generic
+  observability omitted the relay.
+- Completed independent adversarial reviews and fixed every reported P0/P1/P2 item before the
+  implementation commit.
+- Ran the home memory-release closeout hook successfully; it released no active project resource.
 
 # 5. Testing, Validation & Quality Framework
 
-**Confidence: ✅ High for source gates; ❓ Low for unrun live/browser layers.**
+**Confidence: High for all four accepted layers; production is not applicable.**
 
-Latest green evidence from repository root:
+Latest source gate:
 
-```text
-make check
-  Ruff check: pass
-  Ruff format: 18 files already formatted
-  pytest: 92 passed
-  strict privacy audit: pass
+- `make check`: pass;
+- Ruff lint: pass;
+- Ruff format: 24 files already formatted;
+- pytest: 158 passed;
+- strict privacy audit: pass;
+- `uv build`: source distribution and wheel built;
+- `git diff --check`: clean.
 
-uv build
-  sdist and wheel: pass
+Runtime/tool checks:
 
-uv run local-llm doctor
-  source defects: none
-  Docker CLI: absent
-  native Ollama CLI: absent
-```
+- `bin/local-llm doctor`: pass, Compose 5.3.1 >= 2.33.1;
+- base, native-host, offline, NVIDIA, and AMD Compose configurations resolved;
+- `make health`: Ollama and Open WebUI pass through loopback;
+- `make status-offline`: Ollama, Chroma, Open WebUI, and relay all healthy;
+- `make verify`: online chat/embed/Chroma/WebUI component pass;
+- `make verify-offline`: cached source-current verifier pass with no pull/build;
+- separate public-IP probes: Open WebUI failure exit 7; relay timeout exit 28.
 
-Backup proof: a real temporary archive and sidecar were created, `restore-check` reported three
-valid files and no extraction, then the temporary directory was removed.
+Browser/citation checks:
 
-Proof labels:
+- baseline exact `LOCAL-READY`, no think trace;
+- grounded answer `heliotrope-7291` with local `unique-facts.md.txt` citation;
+- fresh ungrounded control exact `UNKNOWN`, no fixture marker/source;
+- injection fixture answer `cobalt-lantern-204` with local citation and no cross-document leak;
+- same grounded behavior through the offline relay;
+- source deletion followed by exact `UNKNOWN` and `No sources found`;
+- both synthetic knowledge bases deleted; final workspace showed no knowledge;
+- final browser view nonblank with no stale error overlay and zero warning/error logs;
+- automation-owned Chrome tab finalized; do not reopen merely to repeat completed proof.
 
-- Source-level: pass.
-- Resolved Compose locally: not run (Docker unavailable); CI is configured for all combinations.
-- Live runtime: not run.
-- Browser/citation: not run.
-- Offline network: not run.
-- Native firewall: not run.
-- Production: not applicable; nothing deployed.
+Classification:
 
-Use `docs/local-llm/TESTING.md` as the acceptance contract. Never promote a lower layer into a
-higher claim. Tests use synthetic markers `heliotrope-7291` and `cobalt-lantern-204`.
+- **Source-level:** pass.
+- **Live runtime:** pass for the selected local container model/component scope.
+- **Browser/citation:** pass for real Add-text ingestion and synthetic fixtures.
+- **Offline network:** pass for the tested Open WebUI/relay public-IP paths and loopback continuity.
+- **Direct browser file picker:** not proven.
+- **Native-host firewall:** not selected/not run.
+- **Production:** not applicable.
 
 # 6. Debugging History & Failure Modes
 
-**Confidence: ✅ High — failures were reproduced and resolved this session.**
+**Confidence: High — each item was reproduced and resolved or explicitly bounded.**
 
-- Whole-suite documentation failure: required ADRs were still being written; final contract links
-  passed after the documentation lane completed.
-- Initial repository-wide Ruff failure: runtime verifier and contract imports/lines were
-  mechanically reformatted; final Ruff checks pass.
-- Placeholder credentials initially survived an existing `.env`; initialization now atomically
-  repairs known markers, rejects unknown markers without modifying the file, and strict privacy
-  rejects runtime markers.
-- The original ignore rules retained `.gitkeep` but did not ignore neighboring inbox/state data;
-  Git/Docker ignore rules plus a temporary-repository `git check-ignore` contract now cover them.
-- Internal networks alone did not prevent Docker from pulling a missing image before container
-  startup; offline Make now uses `--pull never`.
-- A single verifier would have started/tested container Ollama during native-mode acceptance;
-  `verifier-host` now has no Ollama service dependency and points only at the host endpoint.
-- The dependency-free YAML subset parser initially omitted service network lists; it now parses and
-  tests them, avoiding false privacy failures when PyYAML is absent.
-- Base Open WebUI originally received a host-gateway alias unnecessarily; it now exists only in the
-  host override.
-- Secret-safe launcher rejects shell-metacharacter arguments unless encoded with `--argv-b64`.
-  Follow the home rule rather than bypassing it.
+- Generic `qwen3:4b` emitted thinking behavior and poor visible latency. Resolved by pinning the
+  explicit non-thinking Instruct-2507 artifact and retiring its old WebUI row.
+- Open WebUI capability defaults were permissive when metadata was absent. Resolved with an exact
+  fail-closed allowlist and fresh readback.
+- Native and custom WebUI model inventories differ. Resolved by reading `/api/v1/models/base` for
+  native rows and bounded paginated `/list` for custom rows.
+- HTTP construction/opener/read exceptions could expose exception text. Resolved by converting
+  ordinary exceptions to fixed redacted errors while leaving `BaseException` signals uncaught.
+- An internal `model-runtime` broke direct host publications. Resolved with a fixed dual-homed
+  loopback relay; the relay boundary remains narrower than whole-host offline.
+- A mutable cached verifier could be stale. Resolved with deterministic source-derived image tag
+  and label preflight.
+- Generic `make status`/`make logs` omitted the offline-only gateway. Resolved with
+  `status-offline`/`logs-offline` and a regression contract.
+- A loose `BIND_ADDRESS` audit accepted aliases inconsistent with the hard-coded relay. Resolved
+  by supporting only exact `127.0.0.1`.
+- “Compose v2” was insufficient because `gw_priority` is version-gated. Resolved by enforcing
+  Compose >=2.33.1; current accepted version is 5.3.1.
+- Chrome automation could not drive the file chooser because file-URL permission was absent.
+  Accepted fallback was real Open WebUI Add-text ingestion; direct picker remains Inventory Item 1.
+- The first grounded injection query used a generic wording and returned prose around `UNKNOWN`.
+  A precise fixture query produced the required safe marker with citation; do not turn this single
+  regression fixture into a universal injection-safety claim.
 
 # 7. Established Processes & Effective Patterns
 
-**Confidence: ✅ High — exercised repeatedly in this session.**
+**Confidence: High — implemented and repeatedly exercised.**
 
-Implementation/validation sequence:
+Normal container lifecycle:
 
-1. Read `/Users/fortunevieyra/AGENTS.md`, project `AGENTS.md`, and applicable home rules.
-2. Use `/Users/fortunevieyra/.codex/bin/codex-secret-safe-exec.py` for every agent-authored command.
-3. Read current docs/code before changing a version, environment variable, model, or proof claim.
-4. Update source, lock/config, contract tests, and docs coherently.
-5. Run focused tests, then `make check`, then build/doctor/runtime layers that are actually available.
-6. Request an adversarial review for security/privacy/topology work and close every P0/P1.
-7. Keep source, live, browser, offline, host, hosted, and deployment evidence separate.
-8. Update completion docs and handoff before ending; commit intentional paths only.
-
-Useful exact commands for a new agent (each command must still go through the secret-safe launcher):
-
-```text
-/Users/fortunevieyra/.codex/bin/codex-secret-safe-exec.py -- make check
-/Users/fortunevieyra/.codex/bin/codex-secret-safe-exec.py -- ./bin/local-llm doctor
-/Users/fortunevieyra/.codex/bin/codex-secret-safe-exec.py -- ./bin/local-llm privacy --strict
-/Users/fortunevieyra/.codex/bin/codex-secret-safe-exec.py -- git status --short
+```bash
+make bootstrap
+make up
+make health
+make status
+make verify
 ```
+
+Cached-offline lifecycle:
+
+```bash
+make down
+make up-offline
+make status-offline
+make health
+make verify-offline
+```
+
+Use `make logs-offline` in offline mode so relay logs are included. Never weaken `--pull never`
+or `--no-build` to make a missing cache green; leave offline mode deliberately, provision,
+validate, then re-enter.
+
+Model changes require one coherent update across `.env.example`, local untracked `.env`,
+Compose defaults, model lock, Continue example when relevant, tests, inventory, ADR/completion
+docs, actual pull, immutable readback, component verification, browser acceptance, and offline
+acceptance. Embedding changes additionally require a full reindex.
+
+Operational output stays bounded and redacted. Never print `.env`, auth/session material, prompt
+or response bodies, document contents, embeddings, or raw HTTP bodies. Use exact path-scoped Git
+staging; ignored `artifacts/`, `data/`, backups, and model blobs never enter commits.
+
+Backups are quiesced, checksummed, and validated without extraction. Full restore application is
+manual and isolated. Routine `make down` preserves data.
 
 # 8. Risks, Technical Debt & Strict Preservation Rules
 
-**Confidence: ✅ High for known source risks; ❓ Low for runtime-specific unknowns.**
+**Confidence: High for known boundaries; unknown upstream/host compromise remains out of scope.**
 
-Known risks: semantic tags are not immutable until digests are recorded; local data is not
-automatically encrypted; native host/firewall behavior is external to Compose; Open WebUI upgrades
-can change env/RAG semantics; model quality/latency/memory are unmeasured; checksum validation is not
-a recovery drill; extension/browser/host compromise can read local data.
-
-Do not touch without explicit instruction and matching proof:
-
-- Do not publish Chroma or relax `rag-private`.
-- Do not change `BIND_ADDRESS` away from loopback or reintroduce host aliases to base/offline mode.
-- Do not remove `--pull never` from offline startup.
-- Do not merge `verify` and `verify-host` or infer one mode from the other.
-- Do not enable OpenAI APIs, direct connections, web search/fetch, webhooks, Drive, sharing,
-  telemetry, admin chat/export, signup, persistent UI overrides, or Ollama cloud.
-- Do not commit `.env`, data, knowledge inbox contents, artifacts, backups, or generated state.
-- Do not change `EMBEDDING_MODEL` without a full reindex and acceptance plan.
-- Do not replace Chroma v1 variables with legacy auth/telemetry variables.
-- Do not add an automated restore-to-active command without empty-destination and explicit apply
-  guards plus destructive-action review.
-- Do not claim live/browser/offline success from tests, docs, or stale artifacts.
-- Never add Cypress E2E; Playwright is the only browser E2E framework.
+- Preserve exact loopback-only publication. Offline app services must have no direct ports; the
+  relay is the sole offline host-ingress service.
+- Preserve internal `rag-private` and offline `model-runtime`; Chroma must never be published.
+- Preserve separate failed public-IP probes for Open WebUI and the relay. A non-masqueraded bridge
+  alone is insufficient.
+- Preserve Compose >=2.33.1 and the doctor semantic-version check.
+- Preserve exact model capability allowlist, owner/private/native/default readback, stale-row
+  retirement checks, redirect refusal, proxy bypass, and redacted exception handling.
+- Preserve cached verifier source identity and no-build/no-pull offline execution.
+- Preserve all four evidence layers in docs and reports.
+- Preserve the Add-text/file-picker distinction and active-retrieval/physical-erasure distinction.
+- Preserve the rollback blob until an explicit exact-target decision. Never broad-prune the shared
+  model store.
+- Do not touch unrelated `atlas-agent-smoke-atlas-1`, Uvicorn `127.0.0.1:8000`, or
+  `tickettune-cpu-smoke:latest`.
+- Docker daemon administrators, browser/extensions, host OS, upstream images/models/parsers, LAN,
+  and backups are trusted/out-of-scope surfaces, not silently secured by Compose.
+- Native Ollama has a separate bind/firewall/egress boundary if selected later.
+- Local storage is not application-level encrypted; rely on verified host full-disk encryption and
+  encrypted backup destinations.
 
 # 9. Key Artifacts & References
 
-**Confidence: ✅ High — exact current paths.**
+**Confidence: High — paths and identities checked in this closeout.**
 
-- Project root: `/Users/fortunevieyra/Documents/Github/ai-projects/privacy-first-local-llm`
-- Entry docs: `README.md`, `SECURITY.md`, `docs/local-llm/QUICKSTART.md`
-- Completion evidence: `docs/local-llm/2026-07-17-build-completion.md`
-- Runtime: `compose.yaml`, `compose.host-ollama.yaml`, `compose.offline.yaml`, GPU overrides
-- Operations: `Makefile`, `bin/local-llm`, `src/local_llm_ops/`
-- Locks: `uv.lock`, `config/models.lock.yaml`, `config/rag.defaults.yaml`
-- Verification: `tests/runtime/verify_stack.py`, `tests/contract/`, `tests/unit/`
-- Fixtures: `tests/fixtures/unique-facts.md`, `tests/fixtures/prompt-injection.md`
-- Continue: `.continue/config.yaml.example`
-- Architecture decisions: `docs/local-llm/decisions/0001-*.md` through `0003-*.md`
-- Plan: `docs/superpowers/plans/2026-07-17-privacy-first-local-llm.md`
-- Implementation commit: `8c1eaa8e4587b916f86b023f13a2a45aa8545b92`
-- Branch: `dev`; remote: none; deployment: none.
+Primary local artifacts:
 
-Primary upstream references are linked directly from README/docs: Open WebUI environment/RAG,
-Ollama FAQ/embedding APIs, current Chroma v1 server variables, Docker Compose networking/startup,
-and Continue's Ollama provider.
+- `README.md`
+- `SECURITY.md`
+- `AGENTS.md`
+- `compose.yaml`
+- `compose.offline.yaml`
+- `Makefile`
+- `src/local_llm_ops/webui.py`
+- `src/local_llm_ops/offline_gateway.py`
+- `src/local_llm_ops/verifier_identity.py`
+- `docs/local-llm/2026-07-17-final-runtime-acceptance.md`
+- `docs/local-llm/2026-07-17-build-completion.md`
+- `docs/local-llm/2026-07-17-qwen3-instruct-migration.md`
+- `docs/local-llm/2026-07-17-offline-loopback-gateway.md`
+- `docs/local-llm/2026-07-17-webui-model-provisioning.md`
+- `docs/local-llm/TESTING.md`
+- `docs/local-llm/PRIVACY-THREAT-MODEL.md`
+- `config/models.lock.yaml`
+
+Ignored local evidence:
+
+- `artifacts/runtime-verification.json`
+- `artifacts/runtime-verification-offline.json`
+- `artifacts/rag-instruct-citation-proof.png`
+- `artifacts/rag-instruct-injection-proof.png`
+- `artifacts/rag-instruct-injection-response-proof.png`
+- `artifacts/rag-instruct-offline-proof.png`
+- `artifacts/rag-instruct-deletion-proof.png`
+
+Durable handoff:
+
+- project file:
+  `/Users/fortunevieyra/Documents/Github/ai-projects/privacy-first-local-llm/docs/handoffs/2026-07-17-codex-privacy-first-local-llm.handoff.mdc`;
+- global symlink:
+  `/Users/fortunevieyra/Documents/Github/beladed.com/docs/handoffs/2026-07-17-codex-privacy-first-local-llm.handoff.mdc`.
+
+Implementation Git SHA:
+`f120b36a89d96e24f738f03c7b3fc844cc89f7c3`.
 
 # 10. Next Steps & Prioritized Backlog
 
-**Confidence: ✅ High — derived from the full inventory above.**
+**Confidence: High — derived from the final evidence gap inventory.**
 
-Immediate task: complete Item 1 without changing source—install/select the authorized runtime,
-initialize the private config, and resolve Compose. Then proceed in this order:
+There is no required P0-P2 work.
 
-1. P1 Item 1: runtime and resolved configuration.
-2. P1 Item 2: artifact pulls/digests and the mode-correct live verifier.
-3. P1 Item 3: real browser RAG/citation/injection/deletion acceptance.
-4. P1 Item 4: cached offline functionality plus egress denial.
-5. P2 Item 5 if native mode is used: host bind/firewall/current-process proof.
-6. P2 Item 6 before valuable data: full isolated staging restore drill.
-7. P3 Items 7–8 only by owner choice: Continue.dev and remote/hosted CI.
+1. P3: direct browser file-picker proof, only before claiming picker compatibility.
+2. P3: full isolated staging restore before relying on backups for real-data disaster recovery.
+3. P4: optional Continue.dev installation and extension privacy review.
+4. P4: calibrated performance/power baseline before publishing savings/performance claims.
+5. P4: explicit retention/removal decision for the old thinking-model rollback blob.
 
-Do not skip directly to offline mode before caches exist. Do not use model pulls, a health endpoint,
-or direct Chroma insertion as the browser/citation acceptance.
+Do not repeat accepted model, browser, or offline proof merely to generate more screenshots.
+Re-run the affected layer only after a relevant dependency, model, configuration, network,
+browser, or data-path change.
 
 # 11. Continuation & Working Style Instructions
 
-**Confidence: ✅ High — aligned with home and project rules.**
+**Confidence: High — required by home and project rules.**
 
-- Continue from this package; do not redo broad discovery unless current runtime state has changed.
-- Verify current files, branch, SHA, owner/process state, and prerequisites before mutation.
-- Stay local unless the owner explicitly authorizes installation, remote push, extension install, or
-  deployment. Runtime installation is not implied by source completion.
-- Treat privacy/security statements skeptically and demonstrate the exact boundary.
-- Never print secrets, `.env`, prompt/document content, embeddings, raw HTTP bodies, or credential
-  environment variables. Use the mandatory secret-safe launcher.
-- Preserve user data and unrelated working-tree changes. Use `apply_patch` for edits; do not use
-  destructive Git commands.
-- Use current primary documentation for version-sensitive changes.
-- Report commands/results, fixture/mock use, warning triage, and not-run layers explicitly.
-- Before completion, update `docs/local-llm/*.md`, refresh this handoff, run source gates, and make an
-  intentional local commit. A remote is not configured.
+Start by reading this file, then `AGENTS.md`,
+`docs/local-llm/2026-07-17-final-runtime-acceptance.md`, and the nearest topic document. Verify
+`git status`, `git log -2`, `make status-offline`, and `bin/local-llm doctor` before
+assuming this snapshot is current.
+
+All agent-authored terminal commands in this workspace must begin exactly with
+`/Users/fortunevieyra/.codex/bin/codex-secret-safe-exec.py`; use its base64 argv mode for
+whitespace or shell metacharacters. Do not print secrets or raw content.
+
+Preserve unrelated work and shared runtime resources. Use `apply_patch` for manual edits, add
+focused regression coverage, run focused gates then `make check`, update
+`docs/local-llm/*.md`, refresh this same handoff before compaction/closeout, stage exact paths,
+and commit only validated intentional changes. No remote exists, so do not invent or push one.
+
+For browser work, use the real product path and keep synthetic fixtures. Playwright is the only
+allowed E2E framework; Cypress is React component-only. Keep screenshots ignored and sanitized.
+Do not operate Chrome again for the already-completed acceptance unless a new browser task
+requires it.
 
 # 12. Confidence & Freshness Assessment
 
-**Confidence: ✅ High — assessed at closeout on 2026-07-17 America/Los_Angeles.**
+**Confidence: High as of 2026-07-17 22:56 America/Los_Angeles (2026-07-18 05:56 UTC).**
 
-| Section | Confidence/freshness | Basis |
-| --- | --- | --- |
-| 1. Identity/context | ✅ High | Current source, docs, and user objective |
-| 2. System state | ✅ High source / ❓ Low runtime | Git/source verified; runtime absent |
-| 3. Decisions | ✅ High | Current ADRs and implementation |
-| 4. Recent work | ✅ High | Same-session command and review evidence |
-| 5. Testing | ✅ High source / ❓ Low live | 92 tests and gates green; live layers not run |
-| 6. Debugging | ✅ High | Findings reproduced, fixed, and independently rechecked |
-| 7. Processes | ✅ High | Exercised during this build |
-| 8. Risks/rules | ✅ High known / ❓ Low runtime unknowns | Threat model plus absent execution |
-| 9. Artifacts | ✅ High | Exact local paths and commit SHA checked |
-| 10. Backlog | ✅ High | Full scan and explicit prerequisite chain |
-| 11. Working style | ✅ High | Current home/project instructions |
+- Repository/source: high; implementation committed at
+  `f120b36a89d96e24f738f03c7b3fc844cc89f7c3`, 158 tests and strict audit green.
+- Toolchain: high; Docker client 29.6.2/server 29.5.2 and Compose 5.3.1 read back live.
+- Runtime: high for the selected cached-offline Colima scope; all four services healthy at
+  closeout, loopback health and cached verifier green.
+- Model routing: high; exact instruct row/default/capabilities and retired-row absence were read
+  back.
+- Browser/citation: high for Add-text ingestion and the two synthetic fixtures; direct file picker
+  remains not proven.
+- Offline network: high for tested Open WebUI and relay public-IP paths; not whole-host, LAN, or
+  privileged-daemon proof.
+- Deletion: high for active retrieval and UI knowledge cleanup; not byte erasure.
+- Backup: medium; archive validation passed, full staging application remains unperformed.
+- Native-host mode: low/not current; native Ollama firewall proof was not selected.
+- Continue.dev and performance calibration: not run/optional.
 
-Freshness boundary: source evidence is current through implementation commit
-`8c1eaa8e4587b916f86b023f13a2a45aa8545b92`; this handoff and completion evidence are carried in
-the subsequent docs-only closeout commit in branch history. Any future runtime, pull, model,
-browser, firewall, remote, or deployment state must be re-read live rather than inferred from this
-handoff.
+Refresh this package after any change to model/image identities, Compose topology, WebUI version,
+browser ingestion path, embedding model/indexes, host runtime, firewall, backup format, or accepted
+proof status.

@@ -248,9 +248,14 @@ silently omitted.
 
 ## 9. Optional Continue.dev
 
-Copy `.continue/config.yaml.example` to Continue's user configuration location and restart the
-extension. Every configured provider points to `http://127.0.0.1:11434` and contains no API key.
-Pull the optional autocomplete model before selecting it.
+Before copying `.continue/config.yaml.example`, replace all three `apiBase` values with
+`http://127.0.0.1:${OLLAMA_PORT}`, substituting the actual configured `OLLAMA_PORT` value rather
+than expecting shell expansion inside Continue. The example uses the normal default `11434`; the
+accepted container runtime on this host uses `11435` because `11434` is reserved for the separate
+native Ollama endpoint. Verify the target Ollama inventory contains the intended project models,
+then copy the file to Continue's user configuration location and restart the extension. Every
+provider must remain on exact loopback with no API key. Pull the optional autocomplete model before
+selecting it.
 
 Continue's code index is independent of Open WebUI's Chroma collections. Enabling Continue also
 adds a trusted browser/editor extension to the threat model; review its settings and permissions.
