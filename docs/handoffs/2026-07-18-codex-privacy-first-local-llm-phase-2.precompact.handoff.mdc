@@ -1,0 +1,247 @@
+---
+description: Pre-compaction continuation snapshot for Privacy-First Local LLM Phase 2 productization
+alwaysApply: false
+---
+
+# Inventory Next Items
+
+This is an in-progress pre-compaction snapshot, not a completion claim. Phase 1 remains accepted
+for the documented cached-offline local scope. Phase 2 is planned but no source changes have been
+made yet.
+
+## Item 1 — Complete the Private Workbench product-home phase
+
+- **Who:** Active Codex Phase 2 implementation owner.
+- **What:** Add a repo-owned, same-origin Private Workbench welcome surface, simplify safe Open
+  WebUI defaults, add a one-command opener, and prove the resulting experience.
+- **How discovered:** The user explicitly requested the most likely Phase 2 with ease of use and a
+  non-AI-looking interface; a rendered baseline showed generic chat branding, a technical model
+  identifier, generic suggestions, and unnecessary navigation clutter.
+- **Where:** `ui/workbench/`, `compose.yaml`, `src/local_llm_ops/`, `Makefile`, tests, README,
+  `SECURITY.md`, and `docs/local-llm/`.
+- **When:** Current active phase, before closing this task.
+- **Detailed description:** Mount a static companion surface into Open WebUI's existing `/static`
+  tree, use only same-origin `/health`, preserve Open WebUI and its license boundary, make chat and
+  document work obvious, align fail-closed feature flags, and keep all privacy/offline controls.
+- **Acceptance criteria:** Responsive light/dark product home, keyboard/focus/reduced-motion
+  support, no external assets or requests, exact loopback navigation, readable model label,
+  useful starter actions, source/contract/unit gates green, and browser proof at 390/768/1440.
+- **Definition of done:** Implementation, focused and full tests, live cached-offline runtime
+  readback, browser screenshots/log review, updated product/privacy/architecture docs, refreshed
+  final handoff, and an exact-path local commit.
+- **Root cause:** Phase 1 optimized for safe local function and proof; its upstream UI remained a
+  generic AI chat surface rather than a task-oriented local product.
+- **Priority:** P2 — requested product-quality work that materially affects usability but does not
+  indicate a Phase 1 safety or runtime defect.
+- **Regression prevention:** Static-contract tests, Compose/privacy invariants, CLI tests, and
+  browser state/responsive checks.
+- **Test assurance:** TDD-focused pytest, `make check`, package build, resolved Compose variants,
+  live health/status/verification, bounded egress checks, and browser interaction proof.
+- **Policies used to audit:** Local-only/privacy boundary, no second RAG/backend, Open WebUI license
+  preservation, Playwright/browser-only E2E policy, source/runtime/browser/network proof separation.
+- **Adjacent considerations:** Do not add an iframe, second chat client, telemetry, CDN, remote
+  font, service, port, datastore, or authentication layer.
+
+## Item 2 — Prove direct browser file-picker ingestion
+
+- **Who:** Future browser-acceptance owner.
+- **What:** Exercise a synthetic fixture through the real file chooser.
+- **How discovered:** Phase 1 proved Add-text ingestion because automation lacked file-URL access.
+- **Where:** `tests/fixtures/`, `docs/local-llm/TESTING.md`, and a fresh Open WebUI knowledge base.
+- **When:** Before claiming file-picker compatibility.
+- **Detailed description:** Repeat grounded, control, injection, citation, deletion, and cleanup
+  checks using the OS picker and synthetic markers.
+- **Acceptance criteria:** Picker ingestion, local citation, expected control, and fresh-chat
+  non-retrieval after deletion all pass.
+- **Definition of done:** Dated browser evidence expands only the picker-specific proof boundary.
+- **Root cause:** The browser extension could not drive local-file selection in Phase 1.
+- **Priority:** P3 — useful integration proof, not a blocker to current Add-text RAG.
+- **Regression prevention:** Preserve picker/Add-text claim separation and stable synthetic fixtures.
+- **Test assurance:** Real browser, visible citations, clean logs, deletion/readback, no Cypress E2E.
+- **Policies used to audit:** Synthetic-data, prompt-injection, and proof-layer separation.
+- **Adjacent considerations:** Do not use confidential documents or grant broad filesystem access.
+
+## Item 3 — Perform a full isolated staging restore drill
+
+- **Who:** Future local recovery owner.
+- **What:** Apply a validated backup in an empty isolated staging location.
+- **How discovered:** Phase 1 validated archive safety and checksums but did not apply a restore.
+- **Where:** `docs/local-llm/BACKUP-RESTORE.md` and operator-owned encrypted staging storage.
+- **When:** Before valuable data depends on the workbench or a risky upgrade.
+- **Detailed description:** Quiesce, archive, validate, restore outside active `data/`, start the
+  matching lock set, and prove login/chat/knowledge/citation/cleanup.
+- **Acceptance criteria:** Safe extraction, matching identities, functional application readback,
+  and recorded cleanup.
+- **Definition of done:** A dated recovery report records scope, recovery point, proof, and gaps.
+- **Root cause:** Archive integrity alone does not establish application recoverability.
+- **Priority:** P3 — important before real-data reliance, not a synthetic local-use blocker.
+- **Regression prevention:** Keep restore manual, exact, isolated, and periodically rehearsed.
+- **Test assurance:** Checksum, traversal, permissions, model, browser, citation, and cleanup checks.
+- **Policies used to audit:** Destructive-action, state-readback, retention, and no-overwrite rules.
+- **Adjacent considerations:** Browser state, model blobs, exports, and off-host copies are separate.
+
+## Item 4 — Decide on optional Continue.dev integration
+
+- **Who:** Future editor owner.
+- **What:** Review, install, and validate the supplied local-only Continue configuration if wanted.
+- **How discovered:** The checked-in example passed contracts; the extension was intentionally not installed.
+- **Where:** `.continue/config.yaml.example` and `docs/local-llm/QUICKSTART.md`.
+- **When:** Only after accepting editor permissions and indexing boundaries.
+- **Detailed description:** Point all roles at the selected loopback Ollama endpoint, keep providers
+  key-free/local, and test only with a non-sensitive repository.
+- **Acceptance criteria:** Local endpoints only, reviewed permissions/telemetry, and functional roles.
+- **Definition of done:** Version, privacy decision, endpoint identities, and results are recorded.
+- **Root cause:** Continue is an optional separate trust and indexing surface.
+- **Priority:** P4 — developer convenience, not core product function.
+- **Regression prevention:** Contract-test the key-free local example and review upgrades.
+- **Test assurance:** Non-sensitive chat/edit/autocomplete/embed checks and network readback.
+- **Policies used to audit:** Least privilege and local-provider boundaries.
+- **Adjacent considerations:** Its code index is distinct from Open WebUI Chroma knowledge.
+
+## Item 5 — Establish a repeatable performance and power baseline
+
+- **Who:** Future runtime/cost owner.
+- **What:** Measure latency, throughput, memory, energy, and quality on a fixed synthetic corpus.
+- **How discovered:** Functional acceptance and a cost calculator exist without calibrated hardware data.
+- **Where:** `docs/local-llm/COST-PRIVACY.md`, `docs/local-llm/TESTING.md`, ignored `artifacts/`.
+- **When:** Before publishing savings/performance claims or after material runtime changes.
+- **Detailed description:** Fix digest/context/corpus/concurrency/thermal state and record cold/warm
+  distributions plus clearly labeled measured or estimated energy.
+- **Acceptance criteria:** Dated method and assumptions, redacted data, and unchanged RAG quality.
+- **Definition of done:** Sanitized benchmark record with variance and non-generalization caveat.
+- **Root cause:** Local inference still incurs hardware, energy, storage, and operator costs.
+- **Priority:** P4 — precision improvement, not a functional blocker.
+- **Regression prevention:** Reuse fixtures and reject tuning that weakens grounding/privacy.
+- **Test assurance:** Repeated runs plus grounded and control checks.
+- **Policies used to audit:** Cost-claim precision and quality-before-speed.
+- **Adjacent considerations:** Colima CPU results are not native macOS acceleration results.
+
+## Item 6 — Decide rollback-model retention
+
+- **Who:** Future model inventory owner.
+- **What:** Retain or exactly remove inactive `qwen3:4b` after the rollback window.
+- **How discovered:** Phase 1 retired it from the catalog but retained its shared-store blob.
+- **Where:** `config/models.lock.yaml`, `docs/local-llm/MODEL-INVENTORY.md`, Ollama volume.
+- **When:** After the active instruct model is trusted and storage recovery is desired.
+- **Detailed description:** Re-read exact active/rollback identities and target only the old project blob.
+- **Acceptance criteria:** Active chat/embed state stays intact; unrelated blobs remain untouched.
+- **Definition of done:** Intentional retention is recorded or exact deletion plus readback passes.
+- **Root cause:** Rollback safety trades disk use for rapid recovery.
+- **Priority:** P4 — no active routing impact.
+- **Regression prevention:** Exact digest/tag readback and no broad pruning.
+- **Test assurance:** Inventory, effective catalog, chat, embedding, and RAG checks after removal.
+- **Policies used to audit:** Exact-target destructive action and shared-resource preservation.
+- **Adjacent considerations:** Never touch unrelated `tickettune-cpu-smoke:latest`.
+
+# 1. Project Identity & Strategic Context
+
+**Confidence: High — Phase 1 accepted; Phase 2 user intent confirmed this session.**
+
+Privacy-First Local LLM Workbench is a local-only Ollama + Open WebUI + Chroma application. Phase
+2 productizes the entry experience for nontechnical use while preserving explicit privacy, cost,
+offline, authentication, and evidence boundaries.
+
+# 2. Current System State & Architecture Map
+
+**Confidence: High — verified at the Phase 1 closeout; runtime not yet mutated in Phase 2.**
+
+The cached-offline stack is Open WebUI and Ollama on an internal model network, Chroma on a private
+RAG network, and a fixed loopback relay at `127.0.0.1:3000` and `127.0.0.1:11435`. The proposed
+product home will be static files mounted read-only at `/app/backend/open_webui/static/workbench`
+and reached at `/static/workbench/index.html`; it adds no service, port, API, datastore, or network.
+
+# 3. Critical Decisions & Reasoning History
+
+**Confidence: High — architecture and UI reconnaissance completed this session.**
+
+- Keep Open WebUI as chat/auth/RAG and Chroma as its only vector path.
+- Add a separate same-origin product home rather than forking, iframe-wrapping, or DOM-hacking it.
+- Preserve Open WebUI branding/license boundaries; do not use remote `CUSTOM_NAME` behavior.
+- Use a warm editorial utility design with local assets and narrow `/health` wording.
+- Treat `/health` as interface availability only, not model/RAG/network readiness.
+
+# 4. Recent Work & Iteration Log (High Priority)
+
+**Confidence: High — direct session context.**
+
+Read governing home rules and the previous handoff, confirmed the clean `dev` branch, created the
+Phase 2 goal, inspected the live authenticated baseline, and completed parallel UX, architecture,
+and Open WebUI customization research. No implementation file has been changed yet.
+
+# 5. Testing, Validation & Quality Framework
+
+**Confidence: High for planned framework; Phase 2 results are pending.**
+
+Use focused TDD, full `make check`, package build, all Compose configuration resolutions, privacy
+audit, cached-offline health/status/verify, bounded app/relay egress probes, and browser proof at
+390/768/1440 in light/dark with DOM, logs, interactions, focus, and external-request inspection.
+
+# 6. Debugging History & Failure Modes
+
+**Confidence: High — inherited Phase 1 history plus baseline observations.**
+
+Preserve the Phase 1 fixes for thinking-model output, capability overbreadth, authenticated model
+reconciliation, internal-network host reachability, cached verifier identity, loopback exactness,
+and Compose-version enforcement. Avoid overclaiming a static health response or disabling document
+features needed by the core workflow.
+
+# 7. Established Processes & Effective Patterns
+
+**Confidence: High — governing rules and project patterns read.**
+
+Use secret-safe wrapped commands, `apply_patch`, exact-path staging, synthetic data, bounded output,
+focused tests before full gates, browser proof for rendered UI, and separate source/live/browser/
+network claims. Continue automatically while a safe in-scope next move exists.
+
+# 8. Risks, Technical Debt & Strict Preservation Rules
+
+**Confidence: High — current scope is bounded.**
+
+Do not touch `compose.offline.yaml`, the offline relay, Chroma schema, RAG storage, unrelated
+`atlas-agent-smoke-atlas-1`, Uvicorn `127.0.0.1:8000`, or `tickettune-cpu-smoke:latest` unless a
+proven Phase 2 need arises. Do not add remote assets, analytics, hidden network calls, raw response
+logging, a second product backend, or broad feature claims.
+
+# 9. Key Artifacts & References
+
+**Confidence: High — paths checked.**
+
+- Previous handoff: `docs/handoffs/2026-07-17-codex-privacy-first-local-llm.handoff.mdc`
+- Planned product assets: `ui/workbench/`
+- Integration surfaces: `compose.yaml`, `Makefile`, `src/local_llm_ops/cli.py`,
+  `src/local_llm_ops/privacy.py`, `src/local_llm_ops/webui.py`
+- Product docs: `README.md`, `SECURITY.md`, `docs/local-llm/`
+- Proposed plan: `docs/superpowers/plans/2026-07-18-private-workbench-product-home.md`
+
+# 10. Next Steps & Prioritized Backlog
+
+**Confidence: High — next moves are concrete.**
+
+1. Write the detailed implementation plan.
+2. Add failing UI/Compose/privacy/CLI tests.
+3. Implement static assets, read-only mount, safe defaults, friendly model metadata, and opener.
+4. Run focused and full source gates.
+5. Recreate the project stack in cached-offline mode and reprovision managed state.
+6. Complete responsive/light-dark/browser/privacy/network proof.
+7. Update the Phase 2 completion record, ADRs, manuals, and final 12-section handoff.
+8. Commit the exact validated path set; no remote exists, so do not push.
+
+# 11. Continuation & Working Style Instructions
+
+**Confidence: High — mandatory rules.**
+
+Read this snapshot and the previous final handoff first. All terminal commands must begin with
+`/Users/fortunevieyra/.codex/bin/codex-secret-safe-exec.py`; use opaque base64 argv for metacharacters
+or whitespace. Never print secrets, prompts, documents, or raw response bodies. Use browser-first
+frontend proof, preserve unrelated work/resources, refresh documentation before completion, and do
+not stop at a plan while an in-scope implementation step is available.
+
+# 12. Confidence & Freshness Assessment
+
+**Confidence: High as of 2026-07-18 America/Los_Angeles.**
+
+- Phase 1 repository and local runtime acceptance: high, from the prior completed handoff.
+- Phase 2 intent, baseline, UX direction, and architecture: high, verified this session.
+- Phase 2 implementation: not started.
+- Phase 2 source/runtime/browser/network acceptance: pending.
+- Optional picker, restore, Continue.dev, calibrated performance, and rollback cleanup: deferred.
