@@ -12,8 +12,11 @@ class _DocumentParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
         self.attributes: list[tuple[str, str, str]] = []
+        self.elements: list[tuple[str, dict[str, str]]] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = {name: value for name, value in attrs if value is not None}
+        self.elements.append((tag, values))
         for name, value in attrs:
             if value is not None:
                 self.attributes.append((tag, name, value))
@@ -60,7 +63,8 @@ def test_workbench_has_safe_copy_navigation_and_csp() -> None:
     html = _text("index.html")
     for phrase in (
         "Private Workbench",
-        "A quiet workspace for questions, documents, and drafts.",
+        "What would you like to work on?",
+        "Start a chat",
         "Open workspace",
         "Work with documents",
         "Add material",
@@ -87,6 +91,40 @@ def test_workbench_has_safe_copy_navigation_and_csp() -> None:
     assert "100% secure" not in html.lower()
 
 
+def test_primary_actions_and_compact_help_have_accessible_structure() -> None:
+    html = _text("index.html")
+    primary_actions = re.search(
+        r'<div class="task-grid"[^>]*data-primary-actions[^>]*>(.*?)</div>',
+        html,
+        re.DOTALL,
+    )
+    assert primary_actions is not None
+    assert len(re.findall(r"<a\s", primary_actions.group(1))) == 2
+
+    parser = _DocumentParser()
+    parser.feed(html)
+    info_buttons = [
+        attributes
+        for tag, attributes in parser.elements
+        if tag == "button" and "info-button" in attributes.get("class", "").split()
+    ]
+    assert len(info_buttons) == 2
+    described_by = [button.get("aria-describedby") for button in info_buttons]
+    assert all(button.get("type") == "button" for button in info_buttons)
+    assert all(button.get("aria-label") for button in info_buttons)
+    assert all(button.get("aria-expanded") == "false" for button in info_buttons)
+    assert None not in described_by
+    assert len(set(described_by)) == len(described_by)
+
+    tooltips = {
+        attributes.get("id")
+        for tag, attributes in parser.elements
+        if tag == "span" and attributes.get("role") == "tooltip"
+    }
+    assert set(described_by) == tooltips
+    assert "Keep local copies protected." in html
+
+
 def test_health_script_is_bounded_and_never_renders_response_content() -> None:
     script = _text("app.js")
     assert "fetch('/health'" in script
@@ -98,6 +136,9 @@ def test_health_script_is_bounded_and_never_renders_response_content() -> None:
     assert ".json(" not in script
     assert ".text(" not in script
     assert "innerHTML" not in script
+    assert "aria-expanded" in script
+    assert "event.key !== 'Escape'" in script
+    assert "data-dismissed" in script
     assert not re.search(r"https?://", script, re.IGNORECASE)
 
 
@@ -110,8 +151,12 @@ def test_styles_cover_accessibility_responsiveness_and_both_color_schemes() -> N
         "@media (max-width: 48rem)",
         ":focus-visible",
         "min-height: 2.75rem",
+        ".info-button",
+        'info[data-open="true"]',
+        'info[data-dismissed="true"]',
     ):
         assert contract in css
+    assert "min-width: 2.75rem" in css
     for prohibited in ("linear-gradient", "radial-gradient", "backdrop-filter"):
         assert prohibited not in css
 

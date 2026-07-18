@@ -10,7 +10,7 @@
     >
     <meta
       name="description"
-      content="A calm local starting point for questions, documents, and drafts."
+      content="A private local workspace for chats, documents, and drafts."
     >
     <title>Private Workbench</title>
     <link rel="stylesheet" href="styles.css">
@@ -24,36 +24,42 @@
         <span>Private Workbench</span>
       </a>
       <nav class="utility-nav" aria-label="Workbench navigation">
-        <a href="#how-it-works">How it works</a>
-        <a href="#boundaries">About local use</a>
-        <a class="utility-nav__workspace" href="/">Workspace</a>
+        <a href="#guidance">Help</a>
+        <a class="utility-nav__workspace" href="/">Open workspace</a>
       </nav>
     </header>
 
     <main id="main" tabindex="-1">
-      <section class="shell hero" aria-labelledby="hero-title">
-        <div class="hero__content">
-          <p class="eyebrow">Local tools, thoughtfully arranged</p>
-          <h1 id="hero-title">Make room for the work.</h1>
-          <p class="lede">A quiet workspace for questions, documents, and drafts.</p>
-          <p class="hero__support">
-            Begin with a blank conversation or bring in material you want to understand,
-            compare, and improve.
+      <section class="shell launch" aria-labelledby="launch-title">
+        <div class="launch__intro">
+          <p class="eyebrow">Private work, on this computer</p>
+          <h1 id="launch-title">What would you like to work on?</h1>
+          <p class="lede">
+            Choose a starting point. The technical details stay out of the way until you need
+            them.
           </p>
-          <div class="actions" aria-label="Primary actions">
-            <a class="button button--primary" href="/">
-              <span>Open workspace</span>
-              <span class="button__arrow" aria-hidden="true">↗</span>
-            </a>
-            <a class="button button--secondary" href="/workspace/knowledge">
-              Work with documents
-            </a>
-          </div>
-          <p class="hero__aside">Runs on this workstation with the configured local models.</p>
         </div>
 
-        <aside class="brief" aria-labelledby="brief-title">
-          <p class="brief__kicker" id="brief-title">At a glance</p>
+        <div class="task-grid" data-primary-actions aria-label="Primary actions">
+          <a class="task-card task-card--primary" href="/">
+            <span class="task-card__index" aria-hidden="true">01</span>
+            <span class="task-card__body">
+              <strong>Start a chat</strong>
+              <span>Ask a question, shape a draft, compare ideas, or think something through.</span>
+            </span>
+            <span class="task-card__arrow" aria-hidden="true">↗</span>
+          </a>
+          <a class="task-card" href="/workspace/knowledge">
+            <span class="task-card__index" aria-hidden="true">02</span>
+            <span class="task-card__body">
+              <strong>Work with documents</strong>
+              <span>Add sources, ask focused questions, and review the supporting citations.</span>
+            </span>
+            <span class="task-card__arrow" aria-hidden="true">↗</span>
+          </a>
+        </div>
+
+        <div class="system-strip" aria-label="Local system summary">
           <p
             class="availability"
             id="interface-state"
@@ -63,149 +69,125 @@
           >
             <span class="availability__dot" aria-hidden="true"></span>
             <span>
-              <strong>Interface availability</strong>
+              <strong>Workbench</strong>
               <span id="interface-state-label">Checking interface</span>
             </span>
           </p>
-          <dl class="brief__facts">
-            <div>
-              <dt>Workspace</dt>
-              <dd>Questions and drafts</dd>
-            </div>
-            <div>
-              <dt>Knowledge</dt>
-              <dd>Documents and sources</dd>
-            </div>
-            <div>
-              <dt>Model path</dt>
-              <dd>Configured locally</dd>
-            </div>
-          </dl>
-          <p class="brief__note">
-            This check confirms that the interface answers. Model, document, and network
-            readiness are verified separately.
-          </p>
-        </aside>
-      </section>
 
-      <section class="shell section section--workflows" aria-labelledby="workflows-title">
-        <div class="section__heading">
-          <p class="section__index">01 / Choose a starting point</p>
-          <div>
-            <h2 id="workflows-title">Two simple ways in.</h2>
-            <p>
-              Start with the task in front of you. Technical details remain available when you
-              need them, not before.
-            </p>
-          </div>
-        </div>
+          <span class="info">
+            <span class="system-strip__label">Interface availability</span>
+            <button
+              class="info-button"
+              type="button"
+              aria-label="About interface availability"
+              aria-describedby="interface-help"
+              aria-expanded="false"
+            >i</button>
+            <span class="tooltip" id="interface-help" role="tooltip">
+              Confirms that the workbench interface responds. Model, document, and network checks
+              are separate.
+            </span>
+          </span>
 
-        <div class="workflows">
-          <article class="workflow">
-            <p class="workflow__number" aria-hidden="true">A</p>
-            <div class="workflow__body">
-              <h3>Begin with a question</h3>
-              <p>
-                Open a clean conversation for reasoning, outlining, rewriting, or working through
-                an idea at your own pace.
-              </p>
-            </div>
-            <a href="/" aria-label="Open the workspace to begin with a question">Open workspace</a>
-          </article>
-          <article class="workflow">
-            <p class="workflow__number" aria-hidden="true">B</p>
-            <div class="workflow__body">
-              <h3>Begin with your material</h3>
-              <p>
-                Build a focused collection, attach it to a conversation, and keep the source close
-                while you read and write.
-              </p>
-            </div>
-            <a href="/workspace/knowledge" aria-label="Open knowledge to begin with documents">
-              Open knowledge
-            </a>
-          </article>
+          <span class="info">
+            <span class="system-strip__label">Runs locally</span>
+            <button
+              class="info-button"
+              type="button"
+              aria-label="About local operation"
+              aria-describedby="local-help"
+              aria-expanded="false"
+            >i</button>
+            <span class="tooltip tooltip--right" id="local-help" role="tooltip">
+              Chats and document search use models on this computer. Initial downloads and updates
+              can still use the network.
+            </span>
+          </span>
         </div>
       </section>
 
-      <section class="shell section" id="how-it-works" aria-labelledby="steps-title">
-        <div class="section__heading">
-          <p class="section__index">02 / Work with documents</p>
-          <div>
-            <h2 id="steps-title">Keep the source in view.</h2>
-            <p>
-              A short, repeatable path from material to an answer you can inspect rather than
-              simply accept.
-            </p>
-          </div>
+      <section class="shell guidance" id="guidance" aria-labelledby="guidance-title">
+        <div class="guidance__heading">
+          <p class="eyebrow">Helpful when you need it</p>
+          <h2 id="guidance-title">A little context, without the clutter.</h2>
         </div>
 
-        <ol class="steps">
-          <li>
-            <div>
-              <h3>Add material</h3>
-              <p>Create a knowledge collection and add the text or documents relevant to the task.</p>
-            </div>
-          </li>
-          <li>
-            <div>
-              <h3>Ask a focused question</h3>
-              <p>Attach the collection to a fresh conversation and be precise about what you need.</p>
-            </div>
-          </li>
-          <li>
-            <div>
-              <h3>Review the source</h3>
-              <p>Open the visible citation and check the underlying material before using the answer.</p>
-            </div>
-          </li>
-        </ol>
-      </section>
+        <div class="disclosures">
+          <details id="document-help">
+            <summary>
+              <span>
+                <strong>How document work works</strong>
+                <small>Add material, ask, then verify the source.</small>
+              </span>
+              <span class="summary__mark" aria-hidden="true">+</span>
+            </summary>
+            <ol class="steps">
+              <li>
+                <div>
+                  <h3>Add material</h3>
+                  <p>Create a document collection and add only the material relevant to the task.</p>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <h3>Ask a focused question</h3>
+                  <p>Attach the collection to a new chat and be specific about what you need.</p>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <h3>Review the source</h3>
+                  <p>Open the visible citation and check the original material before using the answer.</p>
+                </div>
+              </li>
+            </ol>
+          </details>
 
-      <section class="shell section" id="boundaries" aria-labelledby="boundaries-title">
-        <div class="section__heading">
-          <p class="section__index">03 / Know the boundaries</p>
-          <div>
-            <h2 id="boundaries-title">Local, with honest limits.</h2>
-            <p>
-              The ordinary model path stays on the configured workstation. Local operation still
-              depends on sound device security, careful retention, and routine maintenance.
-            </p>
-          </div>
+          <details id="local-boundaries">
+            <summary>
+              <span>
+                <strong>Privacy and cost</strong>
+                <small>What “local” does—and does not—mean.</small>
+              </span>
+              <span class="summary__mark" aria-hidden="true">+</span>
+            </summary>
+            <div class="boundary-list">
+              <div>
+                <h3>Local model path</h3>
+                <p>
+                  Ordinary chat and document retrieval use the configured local services. Downloads,
+                  updates, and optional integrations are separate network events.
+                </p>
+              </div>
+              <div>
+                <h3>No hosted usage charges</h3>
+                <p>
+                  Local inference avoids hosted per-token charges. Electricity, storage, hardware,
+                  and maintenance still have costs.
+                </p>
+              </div>
+              <div>
+                <h3>You control retention</h3>
+                <p>
+                  Device security, backups, and deliberate deletion still determine how safely your
+                  local copies are kept.
+                </p>
+              </div>
+            </div>
+          </details>
         </div>
 
-        <div class="principles">
-          <article>
-            <p class="principles__label">Data path</p>
-            <h3>Local model work</h3>
-            <p>
-              Questions and document retrieval use the configured local model services. Initial
-              downloads and updates are separate network events.
-            </p>
-          </article>
-          <article>
-            <p class="principles__label">Cost</p>
-            <h3>No hosted token bill</h3>
-            <p>
-              Local inference avoids hosted per-token charges, while electricity, storage,
-              hardware, and maintenance remain real costs.
-            </p>
-          </article>
-          <article>
-            <p class="principles__label">Responsibility</p>
-            <h3>Your copies remain sensitive</h3>
-            <p>
-              Documents, chats, vectors, and backups need the same care as the original material,
-              including device encryption and deliberate deletion.
-            </p>
-          </article>
-        </div>
+        <p class="sensitive-note">
+          <strong>Keep local copies protected.</strong>
+          Chats, documents, vectors, and backups can contain the same sensitive material as the
+          originals.
+        </p>
       </section>
     </main>
 
     <footer class="shell footer">
       <p>Private Workbench</p>
-      <p>Local chat and document tools provided by Open WebUI, Ollama, and Chroma.</p>
+      <p>Powered locally by Open WebUI, Ollama, and Chroma.</p>
     </footer>
 
     <script src="app.js" defer></script>
