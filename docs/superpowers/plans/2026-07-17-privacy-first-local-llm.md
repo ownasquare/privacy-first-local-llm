@@ -1,6 +1,6 @@
 # Privacy-First Local LLM Workbench Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Build a reproducible, local-first chat and knowledge system using Ollama, Open WebUI, Ollama-hosted embeddings, and an external Chroma server, with explicit cost, privacy, lifecycle, and validation evidence.
 
@@ -43,7 +43,7 @@
 - Create: `src/local_llm_ops/config.py`
 - Create: `src/local_llm_ops/privacy.py`
 
-- [ ] **Step 1: Write failing configuration tests**
+- [x] **Step 1: Write failing configuration tests**
 
 ```python
 def test_example_uses_local_models_and_loopback():
@@ -57,13 +57,13 @@ def test_privacy_policy_rejects_public_bind():
     assert any(item.code == 'public-bind' for item in findings)
 ```
 
-- [ ] **Step 2: Run tests and confirm the imports fail**
+- [x] **Step 2: Run tests and confirm the imports fail**
 
 Run: `python3 -m pytest tests/unit/test_config.py tests/unit/test_privacy.py -q`
 
 Expected: collection fails because `local_llm_ops.config` and `local_llm_ops.privacy` do not exist.
 
-- [ ] **Step 3: Implement strict parsing and findings**
+- [x] **Step 3: Implement strict parsing and findings**
 
 ```python
 @dataclass(frozen=True)
@@ -87,7 +87,7 @@ def load_dotenv(path: Path) -> dict[str, str]:
 
 The privacy audit must require loopback binding, local model tags without `-cloud`, disabled Ollama cloud features, disabled OpenAI APIs, disabled web search/community sharing, offline Open WebUI mode, an internal-only Chroma port, and no committed `.env`.
 
-- [ ] **Step 4: Run focused tests**
+- [x] **Step 4: Run focused tests**
 
 Run: `python3 -m pytest tests/unit/test_config.py tests/unit/test_privacy.py -q`
 
@@ -102,7 +102,7 @@ Expected: all configuration and privacy tests pass.
 - Create: `src/local_llm_ops/setup.py`
 - Create: `tests/unit/test_setup.py`
 
-- [ ] **Step 1: Write setup tests**
+- [x] **Step 1: Write setup tests**
 
 ```python
 def test_initialize_creates_private_env_without_secret_output(tmp_path, capsys):
@@ -122,13 +122,13 @@ def test_initialize_is_idempotent(tmp_path):
     assert second.created is False
 ```
 
-- [ ] **Step 2: Run tests and confirm failure**
+- [x] **Step 2: Run tests and confirm failure**
 
 Run: `python3 -m pytest tests/unit/test_setup.py -q`
 
 Expected: import failure for `local_llm_ops.setup`.
 
-- [ ] **Step 3: Implement setup**
+- [x] **Step 3: Implement setup**
 
 ```python
 def initialize(root: Path, force: bool = False) -> SetupResult:
@@ -145,7 +145,7 @@ def initialize(root: Path, force: bool = False) -> SetupResult:
     return SetupResult(created=True, path=destination)
 ```
 
-- [ ] **Step 4: Verify setup tests and permissions**
+- [x] **Step 4: Verify setup tests and permissions**
 
 Run: `python3 -m pytest tests/unit/test_setup.py -q`
 
@@ -160,7 +160,7 @@ Expected: all setup tests pass and captured output contains no generated values.
 - Create: `compose.offline.yaml`
 - Create: `tests/contract/test_compose_contract.py`
 
-- [ ] **Step 1: Write Compose contract tests**
+- [x] **Step 1: Write Compose contract tests**
 
 ```python
 def test_only_loopback_ui_and_ollama_are_published(compose):
@@ -176,13 +176,13 @@ def test_open_webui_uses_native_local_rag(compose):
     assert env['RAG_OLLAMA_BASE_URL'] == 'http://ollama:11434'
 ```
 
-- [ ] **Step 2: Confirm contract failure before Compose files exist**
+- [x] **Step 2: Confirm contract failure before Compose files exist**
 
 Run: `python3 -m pytest tests/contract/test_compose_contract.py -q`
 
 Expected: tests fail because `compose.yaml` is missing.
 
-- [ ] **Step 3: Implement Compose services**
+- [x] **Step 3: Implement Compose services**
 
 The normal stack must include:
 
@@ -218,7 +218,7 @@ services:
 
 Add one-shot chat and embedding model pull services under the `bootstrap` profile, health checks for all three long-running services, restart policies, log rotation, persistent bind mounts, an egress-capable model plane, and an always-internal RAG plane. The offline override also marks the model plane internal after images and model blobs are cached, while `make up-offline` forbids implicit image pulls.
 
-- [ ] **Step 4: Run static Compose contract tests**
+- [x] **Step 4: Run static Compose contract tests**
 
 Run: `python3 -m pytest tests/contract/test_compose_contract.py -q`
 
@@ -236,7 +236,7 @@ Expected: all static topology and privacy assertions pass. If Docker Compose is 
 - Create: `tests/unit/test_health.py`
 - Create: `tests/unit/test_cli.py`
 
-- [ ] **Step 1: Write deterministic calculation and HTTP tests**
+- [x] **Step 1: Write deterministic calculation and HTTP tests**
 
 ```python
 def test_cost_report_counts_non_cloud_costs():
@@ -255,19 +255,19 @@ def test_health_rejects_non_loopback_url():
         check_json('https://example.com/health', timeout=1)
 ```
 
-- [ ] **Step 2: Run focused tests and confirm missing implementations**
+- [x] **Step 2: Run focused tests and confirm missing implementations**
 
 Run: `python3 -m pytest tests/unit/test_cost.py tests/unit/test_health.py tests/unit/test_cli.py -q`
 
 Expected: imports fail for the three operations modules.
 
-- [ ] **Step 3: Implement bounded operations**
+- [x] **Step 3: Implement bounded operations**
 
 Use `Decimal` for money, refuse negative inputs, report electricity and amortization separately, and label cloud figures as user-supplied comparisons. Health checks must allow only loopback host URLs from the host CLI, use explicit timeouts, parse JSON defensively, never retry non-transient 4xx responses, and never print response bodies.
 
 The CLI commands are `init`, `doctor`, `health`, `privacy`, `cost`, `backup`, and `restore-check`. `bin/local-llm` resolves the repository root and invokes `python3 -m local_llm_ops.cli` with `PYTHONPATH=src`.
 
-- [ ] **Step 4: Run operations tests**
+- [x] **Step 4: Run operations tests**
 
 Run: `python3 -m pytest tests/unit/test_cost.py tests/unit/test_health.py tests/unit/test_cli.py -q`
 
@@ -280,7 +280,7 @@ Expected: all operations tests pass.
 - Create: `tests/unit/test_backup.py`
 - Create: `docs/local-llm/BACKUP-RESTORE.md`
 
-- [ ] **Step 1: Write backup tests**
+- [x] **Step 1: Write backup tests**
 
 ```python
 def test_backup_writes_manifest_and_checksum(tmp_path):
@@ -297,17 +297,17 @@ def test_restore_check_rejects_modified_archive(tmp_path):
         validate_restore(archive)
 ```
 
-- [ ] **Step 2: Confirm tests fail**
+- [x] **Step 2: Confirm tests fail**
 
 Run: `python3 -m pytest tests/unit/test_backup.py -q`
 
 Expected: import failure for `local_llm_ops.backup`.
 
-- [ ] **Step 3: Implement archive safety**
+- [x] **Step 3: Implement archive safety**
 
 Create a gzipped tar containing `.env`, `data/open-webui`, `data/chroma`, `data/ollama`, `state`, and model/config lock files. Reject symlinks and paths escaping the project root. Write a sidecar manifest with timestamp, file list, per-file SHA-256, archive SHA-256, and project versions. Restore validation must reject absolute paths, parent traversal, checksum mismatch, and an unsupported schema before any extraction. Actual extraction is deliberately excluded from the CLI and must occur only in an empty, isolated staging destination after validation.
 
-- [ ] **Step 4: Run backup tests**
+- [x] **Step 4: Run backup tests**
 
 Run: `python3 -m pytest tests/unit/test_backup.py -q`
 
@@ -324,7 +324,7 @@ Expected: backup creation, checksum, traversal rejection, and restore validation
 - Create: `knowledge/README.md`
 - Create: `knowledge/inbox/.gitkeep`
 
-- [ ] **Step 1: Add contract tests for runtime verifier wiring and redaction**
+- [x] **Step 1: Add contract tests for runtime verifier wiring and redaction**
 
 ```python
 def test_live_verifier_is_opt_in_and_redacted_by_contract():
@@ -334,21 +334,24 @@ def test_live_verifier_is_opt_in_and_redacted_by_contract():
     assert 'not Open WebUI black-box citation proof' in script
 ```
 
-- [ ] **Step 2: Implement the opt-in verifier**
+- [x] **Step 2: Implement the opt-in verifier**
 
 The verifier waits with capped exponential backoff, verifies Ollama tags, calls `/api/embed`, runs a Chroma temporary collection add/query/delete cycle with the same vector, checks Open WebUI `/health`, and records a redacted JSON artifact. It must delete the temporary collection in `finally`, avoid logging prompts or document bodies, and exit nonzero when any layer is unavailable.
 
-- [ ] **Step 3: Run source-level verifier contracts**
+- [x] **Step 3: Run source-level verifier contracts**
 
 Run: `python3 -m pytest tests/contract/test_compose_contract.py -q`
 
 Expected: profile isolation, container/native endpoint separation, cleanup intent, and redaction contracts pass without claiming a live run.
 
-- [ ] **Step 4: Run live verifier when prerequisites exist**
+- [x] **Step 4: Classify live verifier truthfully against available prerequisites**
 
 Run: `make bootstrap`, `make up`, and `make verify` for container Ollama, or `make up-host` and `make verify-host` for native Ollama.
 
 Expected: Ollama generation and embeddings, Chroma round-trip, and Open WebUI health pass. On a machine without Docker/Ollama, record this layer as not run rather than passed.
+
+Observed on the authoring host: Docker and Ollama were absent, so this layer was recorded as not
+run and remains an inventory item in the continuation handoff.
 
 ### Task 7: Add optional Continue.dev integration and operator documentation
 
@@ -368,7 +371,7 @@ Expected: Ollama generation and embeddings, Chroma round-trip, and Open WebUI he
 - Create: `docs/local-llm/decisions/0002-network-isolation.md`
 - Create: `docs/local-llm/decisions/0003-version-and-model-pinning.md`
 
-- [ ] **Step 1: Write documentation contract tests**
+- [x] **Step 1: Write documentation contract tests**
 
 ```python
 def test_readme_names_real_costs_and_proof_boundaries():
@@ -383,11 +386,11 @@ def test_continue_is_local_only():
     assert 'apiKey' not in config
 ```
 
-- [ ] **Step 2: Write concise operator docs**
+- [x] **Step 2: Write concise operator docs**
 
 Document the one-command bootstrap, native Apple Silicon mode, Docker CPU mode, Linux GPU overrides, initial admin access, upload-and-cite flow, model changes and mandatory reindexing, health/readiness distinction, backup/restore, complete data inventory, zero-cloud-token-charge claim boundary, and runtime validation status.
 
-- [ ] **Step 3: Run documentation contracts**
+- [x] **Step 3: Run documentation contracts**
 
 Run: `python3 -m pytest tests/contract/test_project_contract.py -q`
 
@@ -399,29 +402,29 @@ Expected: required docs, links, privacy language, cost caveats, Continue configu
 - Create: `docs/local-llm/2026-07-17-build-completion.md`
 - Create: `docs/handoffs/2026-07-17-codex-privacy-first-local-llm.handoff.mdc`
 
-- [ ] **Step 1: Run the complete available suite**
+- [x] **Step 1: Run the complete available suite**
 
 Run: `python3 -m pytest -q`
 
 Expected: all source-level unit and contract tests pass; live tests skip only when their explicit opt-in flag or runtime dependencies are absent.
 
-- [ ] **Step 2: Run static quality gates**
+- [x] **Step 2: Run static quality gates**
 
 Run: `uv run ruff check src tests` and `uv run ruff format --check src tests`.
 
 Expected: no lint or format failures.
 
-- [ ] **Step 3: Run project audits**
+- [x] **Step 3: Run project audits**
 
 Run: `bin/local-llm privacy --strict`, `bin/local-llm doctor`, and, when available, `docker compose config --quiet`.
 
 Expected: the strict privacy audit passes. Doctor may report Docker/Ollama as missing on this host and must classify those as runtime prerequisites, not source defects.
 
-- [ ] **Step 4: Write truthful completion evidence**
+- [x] **Step 4: Write truthful completion evidence**
 
 Record every changed file group, exact validation command and result, pinned versions, local/source/live proof boundaries, runtime prerequisites, no-deploy status, and the next acceptance sequence in `docs/local-llm/2026-07-17-build-completion.md`.
 
-- [ ] **Step 5: Create the 12-section continuation package**
+- [x] **Step 5: Create the 12-section continuation package**
 
 Read the home post-chat handoff rule in full, inventory remaining integration items with the required per-item fields, and write the required `.mdc` under `docs/handoffs/` with confidence and freshness tags. Because this is a single-project thread, that file is the repo-local mirror and must be linked in the final response.
 

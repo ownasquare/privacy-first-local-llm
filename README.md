@@ -168,6 +168,8 @@ state in retention and backup decisions.
 - [Testing and proof](docs/local-llm/TESTING.md)
 - [Troubleshooting](docs/local-llm/TROUBLESHOOTING.md)
 - [Model inventory](docs/local-llm/MODEL-INVENTORY.md)
+- [Build completion evidence](docs/local-llm/2026-07-17-build-completion.md)
+- [Continuation handoff](docs/handoffs/2026-07-17-codex-privacy-first-local-llm.handoff.mdc)
 - [Security policy](SECURITY.md)
 
 ## Official references
