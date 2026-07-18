@@ -96,6 +96,13 @@ def audit_values(
         findings.append(_finding("missing-bind", "BIND_ADDRESS must be configured explicitly"))
     elif not _is_loopback(bind_address):
         findings.append(_finding("public-bind", "Host services must bind to a loopback address"))
+    elif bind_address.strip() != "127.0.0.1":
+        findings.append(
+            _finding(
+                "unsupported-bind",
+                "BIND_ADDRESS must be exactly 127.0.0.1 for consistent online/offline access",
+            )
+        )
 
     for key in ("CHAT_MODEL", "EMBEDDING_MODEL"):
         model = values.get(key, "").strip()
@@ -264,11 +271,21 @@ def audit_network_isolation(
 
         webui = services.get("open-webui", {})
         webui_networks = webui.get("networks", []) if isinstance(webui, Mapping) else []
-        if "rag-private" not in _network_names(webui_networks):
+        if _network_names(webui_networks) != {"model-runtime", "rag-private"}:
             findings.append(
                 _finding(
-                    "rag-service-network-missing",
-                    "open-webui must join the internal rag-private network",
+                    "webui-network-membership",
+                    "open-webui must join only model-runtime and internal rag-private",
+                )
+            )
+
+        ollama = services.get("ollama", {})
+        ollama_networks = ollama.get("networks", []) if isinstance(ollama, Mapping) else []
+        if _network_names(ollama_networks) != {"model-runtime"}:
+            findings.append(
+                _finding(
+                    "ollama-network-membership",
+                    "Ollama must join only model-runtime",
                 )
             )
 
@@ -283,6 +300,104 @@ def audit_network_isolation(
                 "compose.offline.yaml must make model-runtime internal after bootstrap",
             )
         )
+
+    offline_services = offline_compose.get("services", {})
+    if not isinstance(offline_services, Mapping):
+        offline_services = {}
+    for name in ("ollama", "open-webui"):
+        service = offline_services.get(name, {})
+        ports = service.get("ports") if isinstance(service, Mapping) else None
+        if not _offline_ports_are_reset(ports):
+            findings.append(
+                _finding(
+                    "offline-app-port-not-reset",
+                    f"Offline mode must remove direct host publication from {name}",
+                )
+            )
+
+    gateway = offline_services.get("offline-loopback-gateway", {})
+    if "offline-loopback-gateway" not in offline_services or not isinstance(gateway, Mapping):
+        findings.append(
+            _finding(
+                "offline-gateway-missing",
+                "Offline mode must define the fixed loopback gateway",
+            )
+        )
+    else:
+        expected_ports = {
+            "127.0.0.1:${WEBUI_PORT:-3000}:8080",
+            "127.0.0.1:${OLLAMA_PORT:-11434}:11434",
+        }
+        gateway_ports = gateway.get("ports")
+        if (
+            not isinstance(gateway_ports, list)
+            or len(gateway_ports) != len(expected_ports)
+            or {str(item) for item in gateway_ports} != expected_ports
+        ):
+            findings.append(
+                _finding(
+                    "offline-gateway-port",
+                    "Offline gateway must publish only both fixed 127.0.0.1 service ports",
+                )
+            )
+        if _network_names(gateway.get("networks", [])) != {
+            "model-runtime",
+            "loopback-ingress",
+        }:
+            findings.append(
+                _finding(
+                    "offline-gateway-network-membership",
+                    "Offline gateway must join only model-runtime and loopback-ingress",
+                )
+            )
+        if str(gateway.get("pull_policy", "")).strip().lower() != "never":
+            findings.append(
+                _finding(
+                    "offline-gateway-pull-enabled",
+                    "Offline gateway must prohibit image pulls",
+                )
+            )
+
+    for name, service in offline_services.items():
+        if name == "offline-loopback-gateway" or not isinstance(service, Mapping):
+            continue
+        if "loopback-ingress" in _network_names(service.get("networks", [])):
+            findings.append(
+                _finding(
+                    "offline-ingress-shared",
+                    "Only the fixed offline gateway may join loopback-ingress",
+                )
+            )
+
+    ingress = offline_networks.get("loopback-ingress", {})
+    if not isinstance(ingress, Mapping) or str(ingress.get("driver", "")) != "bridge":
+        findings.append(
+            _finding(
+                "offline-ingress-network-invalid",
+                "loopback-ingress must be an explicit bridge network",
+            )
+        )
+    else:
+        driver_options = ingress.get("driver_opts", {})
+        if not isinstance(driver_options, Mapping):
+            driver_options = {}
+        if not _is_false(driver_options.get("com.docker.network.bridge.enable_ip_masquerade")):
+            findings.append(
+                _finding(
+                    "offline-ingress-masquerade-enabled",
+                    "loopback-ingress must explicitly disable IP masquerading",
+                )
+            )
+        if (
+            str(driver_options.get("com.docker.network.bridge.host_binding_ipv4", ""))
+            != "127.0.0.1"
+        ):
+            findings.append(
+                _finding(
+                    "offline-ingress-host-bind",
+                    "loopback-ingress must default host publication to 127.0.0.1",
+                )
+            )
     return findings
 
 
@@ -294,6 +409,10 @@ def _network_names(value: object) -> set[str]:
     return set()
 
 
+def _offline_ports_are_reset(value: object) -> bool:
+    return value == [] or str(value).strip() == "!reset []"
+
+
 def _minimal_compose_parse(text: str) -> dict[str, Any]:
     """Parse the small policy-relevant subset when PyYAML is unavailable."""
 
@@ -302,6 +421,7 @@ def _minimal_compose_parse(text: str) -> dict[str, Any]:
     current_service: dict[str, Any] | None = None
     current_network: dict[str, Any] | None = None
     section = ""
+    network_section = ""
     in_services = False
     in_networks = False
     for raw_line in text.splitlines():
@@ -315,13 +435,27 @@ def _minimal_compose_parse(text: str) -> dict[str, Any]:
             current_service = None
             current_network = None
             section = ""
+            network_section = ""
             continue
         if in_networks:
             if indent == 2 and stripped.endswith(":"):
                 current_network = networks.setdefault(stripped[:-1], {})
-            elif indent == 4 and current_network is not None and ":" in stripped:
-                key, _, value = stripped.partition(":")
-                current_network[key] = value.strip().strip(chr(34)).strip(chr(39))
+                network_section = ""
+            elif indent == 4 and current_network is not None:
+                if stripped.endswith(":"):
+                    network_section = stripped[:-1]
+                    current_network[network_section] = {}
+                elif ":" in stripped:
+                    key, _, value = stripped.partition(":")
+                    current_network[key] = value.strip().strip(chr(34)).strip(chr(39))
+                    network_section = ""
+            elif (
+                indent >= 6 and current_network is not None and network_section and ":" in stripped
+            ):
+                nested = current_network.get(network_section)
+                if isinstance(nested, dict):
+                    key, _, value = stripped.partition(":")
+                    nested[key] = value.strip().strip(chr(34)).strip(chr(39))
             continue
         if not in_services:
             continue
@@ -347,10 +481,18 @@ def _minimal_compose_parse(text: str) -> dict[str, Any]:
         if indent >= 6 and section == "environment" and ":" in stripped:
             key, _, value = stripped.partition(":")
             current_service["environment"][key] = value.strip().strip(chr(34)).strip(chr(39))
-        elif indent >= 6 and section == "ports" and stripped.startswith("-"):
+        elif indent == 6 and section == "ports" and stripped.startswith("-"):
             current_service["ports"].append(stripped[1:].strip().strip(chr(34)).strip(chr(39)))
-        elif indent >= 6 and section == "networks" and stripped.startswith("-"):
-            current_service["networks"].append(stripped[1:].strip().strip(chr(34)).strip(chr(39)))
+        elif indent == 6 and section == "networks":
+            if stripped.startswith("-"):
+                current_service["networks"].append(
+                    stripped[1:].strip().strip(chr(34)).strip(chr(39))
+                )
+            elif ":" in stripped:
+                if not isinstance(current_service["networks"], dict):
+                    current_service["networks"] = {}
+                key, _, value = stripped.partition(":")
+                current_service["networks"][key] = value.strip()
     return {"services": services, "networks": networks}
 
 
@@ -365,8 +507,20 @@ def load_compose(path: Path) -> dict[str, Any]:
         import yaml
     except ModuleNotFoundError:
         return _minimal_compose_parse(text)
+
+    class ComposeSafeLoader(yaml.SafeLoader):
+        """Safe YAML loader with the official Compose reset tag."""
+
+    def construct_reset(loader: Any, node: Any) -> object:
+        if isinstance(node, yaml.SequenceNode):
+            return loader.construct_sequence(node)
+        if isinstance(node, yaml.MappingNode):
+            return loader.construct_mapping(node)
+        return loader.construct_scalar(node)
+
+    ComposeSafeLoader.add_constructor("!reset", construct_reset)
     try:
-        payload = yaml.safe_load(text)
+        payload = yaml.load(text, Loader=ComposeSafeLoader)
     except yaml.YAMLError as exc:
         raise ConfigError("Compose YAML is invalid") from exc
     if not isinstance(payload, dict):

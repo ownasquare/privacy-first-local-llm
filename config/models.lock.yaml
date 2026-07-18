@@ -4,37 +4,47 @@ reviewed_on: 2026-07-17
 containers:
   ollama:
     image: ollama/ollama:0.32.1
-    digest: null
-    digest_status: image_not_downloaded_on_this_host
+    digest: sha256:6345fbc18bd73a1e16404be681dbc6fd291a027cab43ed541abe78c4c81051b0
+    digest_status: verified_on_current_host
   open_webui:
     image: ghcr.io/open-webui/open-webui:v0.10.2
-    digest: null
-    digest_status: image_not_downloaded_on_this_host
+    digest: sha256:9fcea9c6e32ab60b0498f3986c6cdf651ddbe61db48d2213a3d28048ddd673d4
+    digest_status: verified_on_current_host
     bundled_chromadb_client: 1.5.9
   chroma:
     image: chromadb/chroma:1.5.9
-    digest: null
-    digest_status: image_not_downloaded_on_this_host
+    digest: sha256:1e0b73a187a28757c572acba508c46f48c9e8b0acaf5c20e6d95cdedce1acdf6
+    digest_status: verified_on_current_host
 
 models:
   chat:
-    tag: qwen3:4b
+    tag: qwen3:4b-instruct-2507-q4_K_M
     registry_size_gb: 2.5
-    content_digest: null
-    digest_status: model_not_downloaded_on_this_host
+    registry_size_bytes: 2497293803
+    content_digest: sha256:0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0
+    digest_status: verified_on_current_host
     roles:
       - chat
       - edit
   embedding:
     tag: embeddinggemma
     registry_size_gb: 0.622
-    content_digest: null
-    digest_status: model_not_downloaded_on_this_host
+    content_digest: sha256:85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1
+    digest_status: verified_on_current_host
     roles:
       - retrieval_embedding
+
+rollback_models:
+  chat_thinking:
+    tag: qwen3:4b
+    registry_size_gb: 2.5
+    registry_size_bytes: 2497293931
+    content_digest: sha256:359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7
+    digest_status: cached_on_current_host_not_selected
+    roles:
+      - rollback_chat
 
 drift_policy:
   mutable_tags_allowed_for_bootstrap: true
   record_local_digest_after_pull: true
   embedding_change_requires_full_reindex: true
-

@@ -21,7 +21,7 @@ Trust boundary: local workstation
        v                              v
   +-------------------+         +------------------+
   | Open WebUI        |-------->| Ollama           |
-  | - auth/chat       |  chat   | - qwen3:4b       |
+  | - auth/chat       |  chat   | - Qwen3 instruct |
   | - file extraction|  embed  | - embeddinggemma |
   | - chunk/retrieve  |         +------------------+
   | - citations       |            model-runtime
@@ -33,6 +33,10 @@ Trust boundary: local workstation
   | no host port      |
   +-------------------+
 ```
+
+The exact selected chat tag is `qwen3:4b-instruct-2507-q4_K_M`. The generic `qwen3:4b` alias
+resolved to the dedicated Thinking-2507 artifact on the accepted runtime and remains cached only
+for rollback.
 
 Open WebUI's `VECTOR_DB=chroma` and `CHROMA_HTTP_HOST=chroma` select a remote HTTP Chroma client,
 while `RAG_EMBEDDING_ENGINE=ollama` and `RAG_OLLAMA_BASE_URL` select Ollama for embeddings. Chroma
@@ -68,19 +72,31 @@ the always-internal `rag-private` network. The container Ollama data directory i
 ### Native Apple Silicon mode
 
 `compose.host-ollama.yaml` changes only Open WebUI's Ollama endpoints to
-`host.docker.internal:11434`. Native Ollama can use Apple Silicon acceleration that Docker Desktop
-for macOS does not pass through. The native process is outside Compose network isolation: its bind
-address, firewall rule, cloud-disable setting, model store, logs, and lifecycle require independent
-proof. The [Ollama FAQ](https://docs.ollama.com/faq) documents both macOS GPU limitations for Docker
-and `OLLAMA_NO_CLOUD=1`.
+`host.docker.internal:11434`. Native Ollama can use Apple Silicon acceleration that the validated
+Colima VZ and Docker Desktop baselines do not expose to Ollama containers. Colima also documents an
+experimental `krunkit` GPU path, but this project does not claim it without separate device and
+inference proof. The native process is outside Compose network isolation: its bind address,
+firewall rule, cloud-disable setting, model store, logs, and lifecycle require independent proof.
+The [Ollama FAQ](https://docs.ollama.com/faq) documents macOS GPU limitations for Docker and
+`OLLAMA_NO_CLOUD=1`; [Colima GPU support](https://colima.run/docs/features/gpu/) describes its
+separate krunkit path.
 
 ### Cached offline mode
 
 `rag-private` is internal in every mode. `compose.offline.yaml` additionally marks
-`model-runtime` as `internal: true`. Apply it only after images and exact model tags are present
-locally. It is a stronger boundary than `OFFLINE_MODE`, `HF_HUB_OFFLINE`, disabled integrations, or
-`OLLAMA_NO_CLOUD` alone because it removes the model plane's container egress. It does not constrain
-a native Ollama process, the browser, Docker Desktop itself, or other host applications.
+`model-runtime` as `internal: true` and resets direct Open WebUI/Ollama host publications. A
+fixed-destination, non-root relay is the only dual-homed service: it joins `model-runtime` and a
+non-masqueraded `loopback-ingress` bridge, then publishes only the configured loopback UI and
+Ollama ports. Its source-defined routes are `8080 -> open-webui:8080` and
+`11434 -> ollama:11434`; no environment or command option can change those upstreams.
+
+Apply offline mode only after images and exact model tags are present locally. The application
+networks provide a stronger boundary than `OFFLINE_MODE`, `HF_HUB_OFFLINE`, disabled integrations,
+or `OLLAMA_NO_CLOUD` alone. The relay ingress bridge can still have a default route, so disabled
+masquerading is not a universal no-route/firewall claim. Offline verification therefore also runs
+bounded direct-IP denial probes for Open WebUI and the relay. This topology does not constrain a
+native Ollama process, the host browser, the container runtime VM/daemon, or other host
+applications.
 
 ## Persistent data
 
@@ -116,7 +132,8 @@ The lock surfaces have different jobs:
 
 1. **Host boundary:** OS account, disk encryption, firewall, browser/extensions, physical access.
 2. **Loopback boundary:** prevents ordinary LAN access to published UI/Ollama ports.
-3. **Compose boundary:** keeps Chroma unpublished and can remove container egress offline.
+3. **Compose boundary:** keeps application networks internal offline and exposes only the fixed
+   loopback relay; app and relay public-IP behavior are tested separately.
 4. **Application boundary:** WebUI auth, signup disabled, remote features disabled.
 5. **Content boundary:** uploaded/retrieved text is untrusted and cannot gain instruction authority.
 6. **Backup boundary:** backup files contain the same sensitive data and secrets as the live system.
@@ -131,6 +148,8 @@ network boundary especially important; see the
 - `bin/local-llm health` establishes bounded host-to-loopback reachability.
 - The runtime verifier establishes real Ollama chat/embed, Chroma round trip, and WebUI health.
 - A browser citation check establishes the full WebUI ingestion/retrieval/source-display path.
+- The offline verifier establishes source-current cached components plus tested app/relay egress
+  denial; it does not establish a whole-workstation firewall.
 
 These are cumulative, not interchangeable. See [Testing](TESTING.md).
 
@@ -139,3 +158,4 @@ These are cumulative, not interchangeable. See [Testing](TESTING.md).
 - [ADR 0001: Use Open WebUI native RAG](decisions/0001-native-open-webui-rag.md)
 - [ADR 0002: Use layered network isolation](decisions/0002-network-isolation.md)
 - [ADR 0003: Pin versions and record model identity](decisions/0003-version-and-model-pinning.md)
+- [ADR 0004: Select the explicit Qwen3 Instruct default](decisions/0004-qwen3-instruct-default.md)

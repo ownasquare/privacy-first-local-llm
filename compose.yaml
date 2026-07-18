@@ -3,7 +3,7 @@ name: ${COMPOSE_PROJECT_NAME:-privacy-first-local-llm}
 x-service-defaults: &service-defaults
   restart: unless-stopped
   security_opt:
-    - no-new-privileges:true
+    - no-new-privileges=true
   cap_drop:
     - ALL
   logging:
@@ -53,11 +53,11 @@ services:
       - bootstrap
     restart: "no"
     security_opt:
-      - no-new-privileges:true
+      - no-new-privileges=true
     cap_drop:
       - ALL
     entrypoint: ["ollama"]
-    command: ["pull", "${CHAT_MODEL:-qwen3:4b}"]
+    command: ["pull", "${CHAT_MODEL:-qwen3:4b-instruct-2507-q4_K_M}"]
     environment:
       OLLAMA_HOST: http://ollama:11434
     depends_on:
@@ -72,7 +72,7 @@ services:
       - bootstrap
     restart: "no"
     security_opt:
-      - no-new-privileges:true
+      - no-new-privileges=true
     cap_drop:
       - ALL
     entrypoint: ["ollama"]
@@ -100,7 +100,15 @@ services:
     networks:
       - rag-private
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/v2/heartbeat"]
+      test:
+        - CMD
+        - /bin/bash
+        - -ec
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8000;
+          printf 'GET /api/v2/heartbeat HTTP/1.0\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3;
+          IFS= read -r status <&3;
+          [[ "$$status" == *" 200 "* ]]
       interval: 10s
       timeout: 5s
       retries: 18
@@ -126,6 +134,7 @@ services:
       ENABLE_SIGNUP: "False"
       ENABLE_LOGIN_FORM: "True"
       ENABLE_PERSISTENT_CONFIG: "False"
+      DEFAULT_MODELS: ${CHAT_MODEL:-qwen3:4b-instruct-2507-q4_K_M}
       WEBUI_SESSION_COOKIE_SAME_SITE: strict
       CORS_ALLOW_ORIGIN: http://localhost:${WEBUI_PORT:-3000};http://127.0.0.1:${WEBUI_PORT:-3000}
       ENABLE_OLLAMA_API: "True"
@@ -140,6 +149,12 @@ services:
       ENABLE_USER_WEBHOOKS: "False"
       ENABLE_COMMUNITY_SHARING: "False"
       ENABLE_EVALUATION_ARENA_MODELS: "False"
+      ENABLE_TITLE_GENERATION: "False"
+      ENABLE_TAGS_GENERATION: "False"
+      ENABLE_FOLLOW_UP_GENERATION: "False"
+      ENABLE_SEARCH_QUERY_GENERATION: "False"
+      ENABLE_RETRIEVAL_QUERY_GENERATION: "False"
+      ENABLE_AUTOCOMPLETE_GENERATION: "False"
       ENABLE_ADMIN_CHAT_ACCESS: "False"
       ENABLE_ADMIN_EXPORT: "False"
       BYPASS_ADMIN_ACCESS_CONTROL: "False"
@@ -192,15 +207,18 @@ services:
           memory: ${OPEN_WEBUI_MEMORY_LIMIT:-5G}
 
   verifier:
+    image: ${VERIFIER_IMAGE:-privacy-first-local-llm-verifier:source-unbound}
     build:
       context: .
       dockerfile: tests/runtime/Dockerfile
+      args:
+        VERIFIER_SOURCE_SHA256: ${VERIFIER_SOURCE_SHA256:-unbound}
     profiles:
       - verify
     restart: "no"
     user: ${LOCAL_UID:-1000}:${LOCAL_GID:-1000}
     security_opt:
-      - no-new-privileges:true
+      - no-new-privileges=true
     cap_drop:
       - ALL
     environment:
@@ -208,8 +226,9 @@ services:
       CHROMA_HOST: chroma
       CHROMA_PORT: "8000"
       OPEN_WEBUI_URL: http://open-webui:8080
-      CHAT_MODEL: ${CHAT_MODEL:-qwen3:4b}
+      CHAT_MODEL: ${CHAT_MODEL:-qwen3:4b-instruct-2507-q4_K_M}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-embeddinggemma}
+      VERIFICATION_MODE: online
       ARTIFACT_PATH: /artifacts/runtime-verification.json
     volumes:
       - ./artifacts:/artifacts

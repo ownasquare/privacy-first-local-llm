@@ -14,7 +14,9 @@ The durable home rules in `/Users/fortunevieyra/AGENTS.md` and
 
 - Keep the lock set explicit: Ollama `0.32.1`, Open WebUI `v0.10.2`, and Chroma `1.5.9` until an
   intentional, tested upgrade. Open WebUI v0.10.2 pins `chromadb==1.5.9`.
-- Keep Open WebUI and container Ollama published on `127.0.0.1` only.
+- In normal modes, keep Open WebUI and container Ollama published on exact `127.0.0.1` only. In
+  cached offline mode, remove their direct publications and keep the fixed relay as the sole
+  service publishing the two exact loopback endpoints.
 - Never publish Chroma. Chroma v1 has no built-in authentication implementation.
 - Keep Ollama cloud, remote model APIs, direct connections, web search/fetch, telemetry,
   community sharing, and other outbound integrations disabled by default.
@@ -46,12 +48,16 @@ Always report these layers separately:
 
 1. **Source-level**: unit/contract tests, lint/format, static privacy audit, and resolved Compose.
 2. **Live runtime**: real local service health, Ollama chat/embed, and Chroma round trip.
-3. **Browser/citation**: real Open WebUI upload, retrieval, visible source/citation, deletion, and
-   prompt-injection behavior.
+3. **Browser/citation**: real Open WebUI ingestion, retrieval, visible source/citation, deletion,
+   and prompt-injection behavior. The accepted run used Add text; file-picker upload is separate.
+4. **Offline network**: resolved offline topology, source-current cached verifier, relay loopback
+   access, and separate failed public-IP probes from Open WebUI and the relay.
 
 A source-level pass is not live runtime proof. The component verifier is not Open WebUI
-black-box citation proof. A localhost screenshot is not production proof. If Docker, Ollama,
-browser, or models are absent, say `not run`; never turn absence into a pass.
+black-box citation proof. Current browser proof may use real Add-text ingestion; direct file-picker
+upload remains a separate claim until it is exercised. Offline app isolation is not a universal
+relay, LAN, host, or workstation firewall claim. A localhost screenshot is not production proof.
+If Docker, Ollama, browser, or models are absent, say `not run`; never turn absence into a pass.
 
 For React/browser E2E work, use Playwright only. Cypress is reserved for React component tests and
 must never be added or run for E2E.
@@ -76,4 +82,3 @@ must never be added or run for E2E.
 - Record mutable model/image tags separately from observed immutable digests.
 - Document data migration, backup compatibility, and mandatory RAG reindexing for upgrades.
 - Do not claim encryption unless the actual host/application/backup mechanism was verified.
-

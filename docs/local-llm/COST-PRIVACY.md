@@ -130,7 +130,8 @@ value in the CLI.
 Acceptable when supported:
 
 - “This run used a local Ollama model and incurred no hosted per-token API charge.”
-- “The container data path had no egress under the verified offline override.”
+- “On the validated runtime, separate Open WebUI and relay public-IP probes failed under the
+  verified offline override; this is not a universal firewall/no-route claim.”
 - “Estimated electricity and amortization use the dated assumptions shown.”
 
 Not acceptable without more evidence:
@@ -147,4 +148,3 @@ Not acceptable without more evidence:
 - [Operations](OPERATIONS.md)
 - [Model inventory](MODEL-INVENTORY.md)
 - [Ollama FAQ: local and cloud behavior](https://docs.ollama.com/faq)
-

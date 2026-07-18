@@ -95,6 +95,36 @@ def clean_compose() -> dict[str, object]:
     }
 
 
+def clean_offline_compose() -> dict[str, object]:
+    return {
+        "services": {
+            "ollama": {"ports": []},
+            "open-webui": {"ports": []},
+            "offline-loopback-gateway": {
+                "ports": [
+                    "127.0.0.1:${WEBUI_PORT:-3000}:8080",
+                    "127.0.0.1:${OLLAMA_PORT:-11434}:11434",
+                ],
+                "networks": {
+                    "model-runtime": {},
+                    "loopback-ingress": {"gw_priority": 1},
+                },
+                "pull_policy": "never",
+            },
+        },
+        "networks": {
+            "model-runtime": {"internal": True},
+            "loopback-ingress": {
+                "driver": "bridge",
+                "driver_opts": {
+                    "com.docker.network.bridge.enable_ip_masquerade": "false",
+                    "com.docker.network.bridge.host_binding_ipv4": "127.0.0.1",
+                },
+            },
+        },
+    }
+
+
 def test_privacy_policy_rejects_public_bind() -> None:
     findings = audit_values(
         {
@@ -105,6 +135,21 @@ def test_privacy_policy_rejects_public_bind() -> None:
     )
 
     assert any(item.code == "public-bind" and item.level == "error" for item in findings)
+
+
+@pytest.mark.parametrize("bind_address", ["localhost", "::1", "127.0.0.2"])
+def test_privacy_policy_rejects_loopback_aliases_incompatible_with_offline_relay(
+    bind_address: str,
+) -> None:
+    findings = audit_values(
+        {
+            "BIND_ADDRESS": bind_address,
+            "CHAT_MODEL": "qwen3:4b",
+            "EMBEDDING_MODEL": "embeddinggemma",
+        }
+    )
+
+    assert any(item.code == "unsupported-bind" and item.level == "error" for item in findings)
 
 
 def test_privacy_policy_rejects_cloud_model_tags() -> None:
@@ -179,9 +224,64 @@ def test_network_policy_requires_exact_chroma_membership() -> None:
     compose = clean_compose()
     compose["services"]["chroma"]["networks"].append("model-runtime")
 
-    findings = audit_network_isolation(compose, {"networks": {"model-runtime": {"internal": True}}})
+    findings = audit_network_isolation(compose, clean_offline_compose())
 
     assert any(finding.code == "chroma-network-membership" for finding in findings)
+
+
+def test_network_policy_accepts_complete_offline_gateway_topology() -> None:
+    assert audit_network_isolation(clean_compose(), clean_offline_compose()) == []
+
+
+@pytest.mark.parametrize(
+    ("mutation", "expected_code"),
+    [
+        (
+            lambda offline: offline["services"]["ollama"].update(
+                {"ports": ["127.0.0.1:11434:11434"]}
+            ),
+            "offline-app-port-not-reset",
+        ),
+        (
+            lambda offline: offline["services"].pop("offline-loopback-gateway"),
+            "offline-gateway-missing",
+        ),
+        (
+            lambda offline: offline["services"]["offline-loopback-gateway"].update(
+                {"ports": ["0.0.0.0:3000:8080", "127.0.0.1:11434:11434"]}
+            ),
+            "offline-gateway-port",
+        ),
+        (
+            lambda offline: offline["services"]["offline-loopback-gateway"]["networks"].update(
+                {"unexpected": {}}
+            ),
+            "offline-gateway-network-membership",
+        ),
+        (
+            lambda offline: offline["networks"]["loopback-ingress"]["driver_opts"].update(
+                {"com.docker.network.bridge.enable_ip_masquerade": "true"}
+            ),
+            "offline-ingress-masquerade-enabled",
+        ),
+        (
+            lambda offline: offline["networks"]["loopback-ingress"]["driver_opts"].update(
+                {"com.docker.network.bridge.host_binding_ipv4": "0.0.0.0"}
+            ),
+            "offline-ingress-host-bind",
+        ),
+    ],
+)
+def test_network_policy_rejects_unsafe_offline_gateway_drift(
+    mutation: object,
+    expected_code: str,
+) -> None:
+    offline = clean_offline_compose()
+    mutation(offline)
+
+    findings = audit_network_isolation(clean_compose(), offline)
+
+    assert any(finding.code == expected_code for finding in findings)
 
 
 def test_dependency_free_compose_parser_preserves_service_network_lists(
@@ -234,9 +334,41 @@ def test_dependency_free_compose_parser_preserves_service_network_lists(
         "model-runtime",
         "rag-private",
     ]
-    assert (
-        audit_network_isolation(parsed, {"networks": {"model-runtime": {"internal": "true"}}}) == []
+    assert audit_network_isolation(parsed, clean_offline_compose()) == []
+
+
+def test_dependency_free_parser_preserves_offline_gateway_policy(monkeypatch: object) -> None:
+    original_import = builtins.__import__
+
+    def import_without_yaml(
+        name: str,
+        globals: object = None,
+        locals: object = None,
+        fromlist: object = (),
+        level: int = 0,
+    ) -> object:
+        if name == "yaml":
+            raise ModuleNotFoundError("PyYAML deliberately unavailable")
+        return original_import(name, globals, locals, fromlist, level)
+
+    monkeypatch.setattr(builtins, "__import__", import_without_yaml)
+
+    compose = load_compose(Path(__file__).resolve().parents[2] / "compose.yaml")
+    offline = load_compose(Path(__file__).resolve().parents[2] / "compose.offline.yaml")
+
+    assert audit_network_isolation(compose, offline) == []
+
+
+def test_compose_loader_accepts_official_reset_tag(tmp_path: Path) -> None:
+    source = tmp_path / "compose.offline.yaml"
+    source.write_text(
+        "services:\n  open-webui:\n    ports: !reset []\n",
+        encoding="utf-8",
     )
+
+    parsed = load_compose(source)
+
+    assert parsed["services"]["open-webui"]["ports"] == []
 
 
 def test_project_policy_checks_ignore_rule_without_treating_runtime_env_as_violation(
@@ -253,7 +385,7 @@ def test_project_policy_checks_ignore_rule_without_treating_runtime_env_as_viola
         audit_project(
             tmp_path,
             compose_data=clean_compose(),
-            offline_compose_data={"networks": {"model-runtime": {"internal": True}}},
+            offline_compose_data=clean_offline_compose(),
         )
         == []
     )
@@ -272,7 +404,7 @@ def test_project_policy_rejects_runtime_generation_marker(tmp_path: Path) -> Non
     findings = audit_project(
         tmp_path,
         compose_data=clean_compose(),
-        offline_compose_data={"networks": {"model-runtime": {"internal": True}}},
+        offline_compose_data=clean_offline_compose(),
     )
 
     assert any(finding.code == "generation-marker" for finding in findings)

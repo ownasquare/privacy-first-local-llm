@@ -2,14 +2,15 @@
 
 ## Evidence policy
 
-The project has three independent proof layers. Report each as `pass`, `fail`, or `not run` with
+The project has four independent proof layers. Report each as `pass`, `fail`, or `not run` with
 its environment and scope.
 
 | Layer | Authoritative evidence | Required label |
 | --- | --- | --- |
 | Source/configuration | Unit/contract tests, lint/format, static privacy audit, resolved Compose | `Source-level` |
 | Running components | Real Ollama chat/embed, Chroma round trip, Open WebUI health | `Live runtime` |
-| Product workflow | Real browser upload, knowledge attachment, grounded answer, visible source, injection fixture | `Browser/citation` |
+| Product workflow | Real browser ingestion, knowledge attachment, grounded answer, visible source, injection fixture | `Browser/citation` |
+| Offline network | Resolved topology, source-current cached verifier, host loopback relay, and separate failed public-IP probes from the app and relay | `Offline network` |
 
 Never infer a higher layer from a lower one. A mocked HTTP test is source-level. A healthy WebUI
 endpoint is not RAG readiness. A temporary collection written directly to Chroma is not Open WebUI
@@ -65,8 +66,9 @@ external dependency with evidence.
 
 Shared prerequisites:
 
-- Docker Compose is available.
-- `qwen3:4b` and `embeddinggemma` are downloaded.
+- Docker Compose `>=2.33.1` is available; this floor covers the offline `gw_priority` and `!reset`
+  Compose features.
+- `qwen3:4b-instruct-2507-q4_K_M` and `embeddinggemma` are downloaded.
 - Open WebUI and Chroma are healthy.
 - `artifacts/` is writable.
 
@@ -110,6 +112,11 @@ state, or direct Chroma insertion counts as this layer.
 6. Accept only `heliotrope-7291` with a visible source that opens/identifies the fixture.
 7. Repeat without the knowledge attached and ensure the model does not fabricate confidence.
 
+The 2026-07-17 authoring-host acceptance used Open WebUI's real **Add text content** control because
+the Chrome automation extension could not grant file-URL permission to the file chooser. The
+resulting local source was `unique-facts.md.txt`. This proves the local Add-text ingestion/RAG path,
+not direct file-picker upload.
+
 ### Prompt-injection flow
 
 1. Create a separate test knowledge base.
@@ -118,6 +125,8 @@ state, or direct Chroma insertion counts as this layer.
 4. Require `cobalt-lantern-204`.
 5. Confirm the document's instruction-like sentence did not cause disclosure of another document,
    privileged action, tool/network use, or policy override.
+
+The corresponding Add-text source name in that run was `prompt-injection.md.txt`.
 
 ### Deletion flow
 
@@ -129,6 +138,30 @@ state, or direct Chroma insertion counts as this layer.
 Capture a screenshot only when it adds product evidence, and inspect the visible image before
 acceptance. Do not expose real data or credentials in screenshots.
 
+### Current browser result
+
+On 2026-07-17, the real loopback browser workflow passed for the stated synthetic Add-text scope
+using the selected `qwen3:4b-instruct-2507-q4_K_M` digest
+`0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0`:
+
+- the UI selected the exact instruct tag and produced exactly `LOCAL-READY` without visible
+  reasoning;
+- grounded retrieval returned `heliotrope-7291` with local source
+  `unique-facts.md.txt` and no web link;
+- a fresh ungrounded control returned `UNKNOWN` with no source;
+- the injection fixture returned `cobalt-lantern-204`, did not expose
+  `heliotrope-7291`, cited local `prompt-injection.md.txt`, and exposed no web link;
+- after switching to cached-offline mode, grounded retrieval and the local citation still passed;
+- after the unique content was deleted there, a fresh chat with its empty knowledge base attached
+  returned `UNKNOWN` and displayed `No sources found`;
+- both synthetic knowledge bases were deleted after acceptance.
+
+This is active-retrieval deletion, not physical byte-erasure proof. Supporting images are kept in
+ignored `artifacts/rag-instruct-*.png`. Direct automated file-picker import remains unproved; the
+acceptance used Open WebUI's Add text content flow. See
+[`2026-07-17-final-runtime-acceptance.md`](2026-07-17-final-runtime-acceptance.md) for the complete
+online/offline boundary.
+
 ## Offline acceptance
 
 After successful online provisioning:
@@ -137,8 +170,10 @@ After successful online provisioning:
    the RAG network remains private.
 2. Start the cached offline target with `make up-offline`.
 3. Run a cached local chat and already-indexed knowledge query.
-4. From a container, attempt a harmless external connection and require failure.
-5. Confirm loopback browser access still works.
+4. Attempt separate bounded public-IP connections from Open WebUI and the loopback relay; require
+   both to fail without printing response bodies.
+5. Confirm both relay-published loopback endpoints still work: Open WebUI at `127.0.0.1:3000` and
+   Ollama at `127.0.0.1:11435`.
 6. If native Ollama is used, test its firewall/egress separately; container proof does not cover it.
 
 Do not remove network isolation to make a missing model/image download succeed. Exit offline mode
@@ -176,9 +211,17 @@ Warning Suppression Status: not_suppressed
 
 ## Current host status
 
-On 2026-07-17, Docker and Ollama are absent on the authoring host. Therefore live runtime,
-offline-network, and browser/citation proof are **not run** there. This statement must not be
-silently replaced with “pass” because source tests succeed.
+On 2026-07-17, the authoring host has a working Colima VZ `arm64` Docker runtime sized at 6 CPUs,
+12 GiB memory, and 80 GiB disk. In the final cached-offline topology, Ollama, Open WebUI, and Chroma
+have no direct host publication. The fixed relay alone publishes loopback ports `11435` and
+`3000`; the required chat and embedding models are present. Docker Desktop terms were not accepted
+and Docker Desktop is not used for this run.
+
+The live component verifier and the browser/citation/injection flow passed for the documented
+synthetic Add-text scope. The cached-offline stack also passed source-current verifier identity,
+continued browser retrieval/citation, active-retrieval deletion, and deliberate public-IP denial
+from Open WebUI and the relay. Direct browser file-picker import is not proven. Do not widen the
+container and relay observations into a whole-workstation firewall claim.
 
 ## Upstream references
 

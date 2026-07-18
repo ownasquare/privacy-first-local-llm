@@ -1,5 +1,66 @@
 # Use only after all images and both local model tags have been downloaded.
-# This removes container egress while preserving loopback access to the UI/API.
+# This isolates application containers and uses a fixed loopback relay; app/relay egress is
+# accepted only after separate live probes, not from topology wording alone.
+services:
+  ollama:
+    ports: !reset []
+
+  open-webui:
+    ports: !reset []
+
+  offline-loopback-gateway:
+    image: ${OPEN_WEBUI_IMAGE:-ghcr.io/open-webui/open-webui:v0.10.2}
+    pull_policy: never
+    restart: unless-stopped
+    user: ${LOCAL_UID:-1000}:${LOCAL_GID:-1000}
+    read_only: true
+    security_opt:
+      - no-new-privileges=true
+    cap_drop:
+      - ALL
+    pids_limit: 64
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+    entrypoint: ["python3", "/opt/local-llm/offline_gateway.py"]
+    ports:
+      - 127.0.0.1:${WEBUI_PORT:-3000}:8080
+      - 127.0.0.1:${OLLAMA_PORT:-11434}:11434
+    volumes:
+      - ./src/local_llm_ops/offline_gateway.py:/opt/local-llm/offline_gateway.py:ro
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    networks:
+      model-runtime: {}
+      loopback-ingress:
+        gw_priority: 1
+    depends_on:
+      ollama:
+        condition: service_healthy
+      open-webui:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "/opt/local-llm/offline_gateway.py", "--check"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          pids: 64
+
+  verifier:
+    environment:
+      VERIFICATION_MODE: offline
+      ARTIFACT_PATH: /artifacts/runtime-verification-offline.json
+
 networks:
   model-runtime:
     internal: true
+  loopback-ingress:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+      com.docker.network.bridge.host_binding_ipv4: "127.0.0.1"

@@ -112,8 +112,9 @@ tuning.
   intended.
 - **Live component:** `tests/runtime/verify_stack.py` proves real embeddings, generation, Chroma
   add-query-delete, and WebUI health.
-- **Browser/citation:** the manual upload/attach/query/source inspection proves the actual native
-  RAG path.
+- **Browser/citation:** real browser ingestion (the accepted run used Add text),
+  attachment/query/source inspection, and deletion prove the exercised native RAG path. Direct
+  file-picker upload remains unproved until separately exercised.
 
 The component verifier writes its own temporary Chroma collection. It does not prove Open WebUI
 extraction, chunking, collection ownership, prompt assembly, or citation display.
@@ -135,11 +136,18 @@ Use Open WebUI's centralized file/knowledge controls so application records and 
 embeddings are removed together; its RAG documentation describes file-manager cleanup behavior.
 Then verify the item is absent from knowledge/file views and cannot be retrieved in a fresh chat.
 
+For Open WebUI v0.10.2, that is **retrieval-deletion proof**, not physical byte-erasure proof. The
+tagged file-removal and knowledge-removal routes delete knowledge relationships and Chroma vector
+entries, but they do not establish that uploaded bytes were erased from the Open WebUI volume.
+See the tagged [file-removal route](https://github.com/open-webui/open-webui/blob/v0.10.2/backend/open_webui/routers/knowledge.py#L1549)
+and [knowledge-removal route](https://github.com/open-webui/open-webui/blob/v0.10.2/backend/open_webui/routers/knowledge.py#L1653).
+
 Deletion from the active application does not remove:
 
 - the staging copy in `knowledge/inbox/`;
 - text quoted into chats;
 - browser downloads/cache;
+- residual bytes in the Open WebUI volume unless separately inspected and erased;
 - filesystem snapshots;
 - prior backup archives.
 
@@ -167,4 +175,3 @@ See [Troubleshooting](TROUBLESHOOTING.md) for bounded recovery.
 - [Ollama embeddings](https://docs.ollama.com/capabilities/embeddings)
 - [Ollama embed API](https://docs.ollama.com/api/embed)
 - [Chroma server configuration](https://docs.trychroma.com/reference/server-env-vars)
-

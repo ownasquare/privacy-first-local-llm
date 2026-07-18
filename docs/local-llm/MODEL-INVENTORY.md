@@ -7,11 +7,11 @@ explains its proof limits.
 
 ### Containers and client compatibility
 
-| Component | Pinned reference | Observed immutable digest on authoring host | Role |
+| Component | Pinned reference | Current authoring-host state | Role |
 | --- | --- | --- | --- |
-| Ollama | `ollama/ollama:0.32.1` | Not recorded; image not downloaded | Chat and embedding runtime |
-| Open WebUI | `ghcr.io/open-webui/open-webui:v0.10.2` | Not recorded; image not downloaded | UI and native RAG orchestration |
-| Chroma | `chromadb/chroma:1.5.9` | Not recorded; image not downloaded | Private HTTP vector store |
+| Ollama | `ollama/ollama:0.32.1` | Pulled; repo digest `sha256:6345fbc18bd73a1e16404be681dbc6fd291a027cab43ed541abe78c4c81051b0` | Chat and embedding runtime |
+| Open WebUI | `ghcr.io/open-webui/open-webui:v0.10.2` | Pulled; repo digest `sha256:9fcea9c6e32ab60b0498f3986c6cdf651ddbe61db48d2213a3d28048ddd673d4` | UI and native RAG orchestration |
+| Chroma | `chromadb/chroma:1.5.9` | Pulled; repo digest `sha256:1e0b73a187a28757c572acba508c46f48c9e8b0acaf5c20e6d95cdedce1acdf6`; no host port is published | Private HTTP vector store |
 
 Open WebUI v0.10.2 pins its Python `chromadb` dependency to `1.5.9`, so the server is matched to
 that client version. Source:
@@ -25,13 +25,19 @@ pretending an unpulled image was verified. A rebuild or moved tag requires reval
 
 | Purpose | Default tag | Registry size recorded in lock | Digest status | Reindex impact |
 | --- | --- | --- | --- | --- |
-| Chat | `qwen3:4b` | About 2.5 GB | Not recorded; model not downloaded on authoring host | No vector reindex solely for chat change; browser regression required |
-| Embedding | `embeddinggemma` | About 0.622 GB | Not recorded; model not downloaded on authoring host | Any identity/semantic change requires full reindex |
+| Chat | `qwen3:4b-instruct-2507-q4_K_M` | 2,497,293,803 bytes | Present; `0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0` | No vector reindex solely for chat change; current browser regression passed |
+| Rollback chat (not selected) | `qwen3:4b` | 2,497,293,931 bytes | Cached; `359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7` | No vector reindex; retain during the acceptance window |
+| Embedding | `embeddinggemma` | 621,875,917 bytes | Present; `85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1` | Any identity/semantic change requires full reindex |
 | Optional autocomplete | `qwen2.5-coder:1.5b-base` | Not locked as a required runtime artifact | Optional; not downloaded/proven | Continue code index is independent of Open WebUI RAG |
 
 Registry size is an upstream/catalog approximation, not exact disk/RAM/VRAM usage. Local storage
 also includes manifests, shared blobs, quantization/runtime overhead, context/KV cache, and backup
 copies.
+
+The shared container Ollama store also contains an unrelated
+`tickettune-cpu-smoke:latest` model. It is not a required artifact, an acceptance target, or a
+dependency of this project. Preserve that ownership boundary: do not count it as project proof and
+do not delete it during project cleanup.
 
 Official model pages:
 
@@ -63,12 +69,19 @@ differ; capture what the actual host runs.
 
 ## Selection rationale
 
-### `qwen3:4b`
+### `qwen3:4b-instruct-2507-q4_K_M`
 
-The default is small enough for a laptop-oriented demonstration while still supporting useful
-general chat. It is a cost/privacy showcase default, not a claim that one model is best for all
-corpora. Evaluate grounding, instruction behavior, latency, memory, language/task fit, and license
-before real use.
+The selected instruct checkpoint is small enough for a laptop-oriented demonstration while
+avoiding a thinking-only default that can emit hidden or tagged reasoning before a concise answer.
+The managed Open WebUI profile and direct verifier still send `think: false` as defense in depth.
+Ollama 0.32.1 reports `tools`, `thinking`, and `completion` runtime capabilities for the
+checkpoint, so selection alone is not treated as proof that reasoning output is absent; the direct
+generation verifier checks both the structured `thinking` field and tagged content.
+
+This is a cost/privacy showcase default, not a claim that one model is best for all corpora.
+Evaluate grounding, instruction behavior, latency, memory, language/task fit, and license before
+real use. The former `qwen3:4b` thinking checkpoint remains cached only for rollback and is not
+the selected application model.
 
 ### `embeddinggemma`
 
@@ -117,8 +130,19 @@ actually installed/used. See the [Ollama FAQ](https://docs.ollama.com/faq).
 
 ## Current proof status
 
-Docker and Ollama are absent on the authoring host as of 2026-07-17. Tags and compatibility are
-source-level reviewed; no local image digest, model digest, generation, embedding, GPU placement,
-or browser/citation behavior is claimed from that host. `digest: null` is deliberate truth, not a
-placeholder to replace with an invented value.
+On 2026-07-17, the selected instruct chat model, rollback chat model, and required embedding model
+above are present in the selected container Ollama store under Colima VZ on `arm64`. Model
+presence and selected metadata are current runtime inventory evidence; they do not prove
+generation, embedding correctness, GPU placement, Open WebUI retrieval/citations, deletion, or
+offline behavior. The container-image repository digests above were read from the local Docker
+store and must be kept synchronized with `config/models.lock.yaml`.
 
+The former `qwen3:4b` browser/citation run remains historical evidence only. The selected instruct
+digest now has current direct generation, fresh browser chat/RAG/citation, absent-fact,
+injection-fixture, cached-offline retrieval, and active-retrieval deletion proof, with
+structured/tagged reasoning absent. Its private native Open WebUI row is active and the stale
+`qwen3:4b` row is inactive; an authenticated refreshed effective-catalog readback contained the
+instruct ID and excluded the retired ID. The old Ollama blob remains cached at the exact rollback
+digest above. Direct automated file-picker and responsive-layout coverage remain separate. See
+[`2026-07-17-qwen3-instruct-migration.md`](2026-07-17-qwen3-instruct-migration.md) and
+[`2026-07-17-final-runtime-acceptance.md`](2026-07-17-final-runtime-acceptance.md).

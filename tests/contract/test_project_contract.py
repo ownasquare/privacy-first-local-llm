@@ -17,6 +17,7 @@ def test_required_project_surfaces_exist() -> None:
         "compose.offline.yaml",
         "Makefile",
         "bin/local-llm",
+        "bin/verifier-source-sha256",
         ".continue/config.yaml.example",
         "docs/local-llm/ARCHITECTURE.md",
         "docs/local-llm/QUICKSTART.md",
@@ -113,8 +114,21 @@ def test_documentation_links_resolve_locally() -> None:
     assert not failures, "Broken local links: " + ", ".join(failures)
 
 
-def test_runtime_files_do_not_claim_unrun_live_success() -> None:
+def test_completion_docs_state_runtime_proof_boundaries() -> None:
     completion_docs = list((ROOT / "docs/local-llm").glob("*completion*.md"))
+    assert completion_docs, "Expected at least one completion document"
     for document in completion_docs:
         text = document.read_text(encoding="utf-8").lower()
-        assert "docker unavailable" in text or "live runtime: not run" in text
+        for boundary in ("live runtime:", "browser/citation:", "offline network:"):
+            assert boundary in text, f"{document.name} must state the {boundary} proof boundary"
+
+
+def test_offline_observability_targets_include_the_gateway_override() -> None:
+    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    assert "status-offline: ##" in makefile
+    assert "logs-offline: ##" in makefile
+    assert "$(COMPOSE) $(BASE) -f compose.offline.yaml --profile container-ollama ps" in makefile
+    assert (
+        "$(COMPOSE) $(BASE) -f compose.offline.yaml --profile container-ollama logs "
+        "--follow --tail=200" in makefile
+    )

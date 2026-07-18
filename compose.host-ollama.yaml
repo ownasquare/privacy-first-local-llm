@@ -10,15 +10,18 @@ services:
       - host.docker.internal:host-gateway
 
   verifier-host:
+    image: ${VERIFIER_IMAGE:-privacy-first-local-llm-verifier:source-unbound}
     build:
       context: .
       dockerfile: tests/runtime/Dockerfile
+      args:
+        VERIFIER_SOURCE_SHA256: ${VERIFIER_SOURCE_SHA256:-unbound}
     profiles:
       - verify-host
     restart: "no"
     user: ${LOCAL_UID:-1000}:${LOCAL_GID:-1000}
     security_opt:
-      - no-new-privileges:true
+      - no-new-privileges=true
     cap_drop:
       - ALL
     environment:
@@ -26,8 +29,9 @@ services:
       CHROMA_HOST: chroma
       CHROMA_PORT: "8000"
       OPEN_WEBUI_URL: http://open-webui:8080
-      CHAT_MODEL: ${CHAT_MODEL:-qwen3:4b}
+      CHAT_MODEL: ${CHAT_MODEL:-qwen3:4b-instruct-2507-q4_K_M}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-embeddinggemma}
+      VERIFICATION_MODE: native-host
       ARTIFACT_PATH: /artifacts/runtime-verification-host.json
     volumes:
       - ./artifacts:/artifacts

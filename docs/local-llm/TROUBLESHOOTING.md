@@ -11,7 +11,9 @@ bin/local-llm health
 make help
 ```
 
-Use `make status` and `make logs`. Keep output local and redacted. Do not share raw
+Use `make status` and `make logs` for normal modes. Use `make status-offline` and
+`make logs-offline` when the cached offline profile is active so the relay is not omitted. Keep
+output local and redacted. Do not share raw
 `.env`, HTTP bodies, prompts, responses, document text, embeddings, cookies, auth headers, or a full
 environment dump.
 
@@ -23,9 +25,17 @@ This is a runtime prerequisite, not evidence that source/configuration tests fai
 - Container mode does not require a host Ollama binary.
 - Native macOS mode does require native Ollama.
 
+If doctor reports Docker Compose as unsupported, install Compose `>=2.33.1`. Older releases do not
+meet the offline topology contract for `gw_priority` and `!reset`; do not edit those controls away
+to make configuration rendering pass. Doctor returns exit `2` for missing or incompatible required
+runtime prerequisites, distinct from exit `1` for a source/configuration defect.
+
 Install/start only the prerequisite required by the selected mode, rerun `doctor`, then run the
-source and live layers separately. On the authoring host as of 2026-07-17, both Docker and Ollama are
-absent; live and browser proof are not available there.
+source and live layers separately. On the authoring host as of 2026-07-17, Docker is available
+through Colima VZ and the native Ollama CLI is installed, but the selected baseline is
+all-container Ollama. Docker Desktop terms were not accepted and Docker Desktop is not used. If
+`doctor` reports either prerequisite missing now, treat that as new runtime drift rather than the
+expected host state. Live and browser proof still require their own acceptance runs.
 
 ## `.env` is missing or contains `GENERATE_...`
 
@@ -48,7 +58,8 @@ Rerun `bin/local-llm init` without force and resolve configuration with `docker 
 
 ## Open WebUI does not start
 
-1. Check service state with `make status` and the bounded logs with `make logs`.
+1. Check service state with `make status` and bounded logs with `make logs`; substitute
+   `make status-offline` and `make logs-offline` in cached offline mode.
 2. Check that `data/open-webui/` is writable by the configured container user.
 3. Confirm port `3000` (or configured `WEBUI_PORT`) is free on loopback.
 4. Confirm Chroma is healthy on the private RAG network.
@@ -69,7 +80,7 @@ account. Use the supported UI recovery path or restore a validated backup. Remem
 ## Open WebUI shows no models
 
 1. Confirm the selected Ollama mode is running.
-2. Confirm `qwen3:4b` exists in that exact Ollama instance/model store.
+2. Confirm `qwen3:4b-instruct-2507-q4_K_M` exists in that exact Ollama instance/model store.
 3. In container mode, Open WebUI must use `http://ollama:11434`.
 4. In native host mode, it must use `http://host.docker.internal:11434`.
 5. Do not use a `-cloud` tag; the privacy policy rejects it.
@@ -78,6 +89,18 @@ account. Use the supported UI recovery path or restore a validated backup. Remem
 
 Container and native Ollama have different model stores. A model downloaded into one is not
 automatically present in the other.
+
+## A fresh chat selects the old `qwen3:4b` model
+
+Run `bin/local-llm provision-models` against the healthy loopback WebUI. The command must confirm
+the exact instruct row, soft-disable stale rows carrying this project's marker, set the selected
+default, and refresh the authenticated effective catalog. A successful migration reports at least
+one confirmed retired row while keeping the old Ollama blob cached.
+
+Do not delete model data as the first response. If reconciliation fails, inspect whether the stale
+row is owned by another account, shared, non-native, or managed by another project; the provisioner
+refuses to mutate those states. Reload or start a fresh browser chat only after provisioning
+success confirms the selected ID is present and the stale ID is absent from the effective catalog.
 
 ## Native macOS Ollama is unreachable from Open WebUI
 
@@ -157,14 +180,24 @@ Do not weaken `internal: true` or add a temporary public network to a live sensi
 ## Offline mode starts but network requests still succeed
 
 Determine where the request ran. `rag-private` is always internal, while `model-runtime` becomes
-internal only with the offline override. Neither controls native Ollama, the browser, Docker
-Desktop/daemon, or the host OS. Inspect the resolved Compose networks and run the egress probe
-inside the intended container. Treat native process firewall/egress as a separate finding.
+internal only with the offline override. The host browser is expected to reach the UI through the
+fixed loopback relay. The relay alone also joins `loopback-ingress`, whose disabled masquerading is
+not a universal no-route guarantee, so a default route by itself is not the proof boundary.
+
+Inspect the resolved networks and port bindings. Open WebUI must join only `model-runtime` and
+`rag-private`; the relay must join only `model-runtime` and `loopback-ingress`; no application
+service may publish a port directly. Run the egress probe inside both Open WebUI and the relay and
+require the public-IP request to fail. If either succeeds, stop using offline mode, preserve the
+exact body-suppressed exit evidence, and repair the topology instead of filtering the warning.
+Neither network controls native Ollama, the browser, the Docker-compatible runtime VM/daemon, or
+the host OS; treat those as separate findings.
 
 ## Port is already in use
 
-Choose another loopback host port in `.env` after identifying the existing owner. Do not change
-`BIND_ADDRESS` to `0.0.0.0`. Keep Open WebUI's configured URL/CORS values aligned with the new port,
+Choose another loopback host port in `.env` after identifying the existing owner. Keep
+`BIND_ADDRESS` exactly `127.0.0.1`; aliases such as `localhost`, `::1`, or another `127/8` address
+are intentionally rejected so normal publication, offline-relay publication, health, and model
+provisioning cannot drift. Keep Open WebUI's configured URL/CORS values aligned with the new port,
 restart, and rerun privacy plus browser acceptance.
 
 ## Slow responses or out-of-memory failures
@@ -202,7 +235,8 @@ Include only:
 - pinned image/model tags and non-secret digest status;
 - exact command name and exit code;
 - sanitized error code/message and timestamp;
-- whether source, live runtime, and browser/citation layers passed/failed/not run;
+- whether source, live runtime, browser/citation, and offline-network layers passed/failed/not
+  run;
 - whether fixture or real data was used.
 
 Exclude `.env`, secrets, raw responses, real filenames/content, vectors, complete logs, cookies,

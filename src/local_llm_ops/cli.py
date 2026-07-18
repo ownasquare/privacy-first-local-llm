@@ -3,17 +3,22 @@
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
+import subprocess
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 
 from local_llm_ops.backup import BackupError, create_backup, validate_restore
-from local_llm_ops.config import ConfigError, get_int, load_project_values
+from local_llm_ops.config import ConfigError, get_int, get_text, load_project_values
 from local_llm_ops.cost import calculate_costs
 from local_llm_ops.health import check_services
 from local_llm_ops.privacy import audit_project
 from local_llm_ops.setup import initialize
+from local_llm_ops.webui import WebUIProvisionError, provision_chat_models
+
+MINIMUM_COMPOSE_VERSION = (2, 33, 1)
 
 
 def _default_root() -> Path:
@@ -39,6 +44,11 @@ def _parser() -> argparse.ArgumentParser:
     )
 
     subparsers.add_parser("doctor", help="Check source files and runtime prerequisites")
+
+    provision_parser = subparsers.add_parser(
+        "provision-models", help="Provision private Open WebUI chat model access"
+    )
+    provision_parser.add_argument("--timeout", type=float, default=10.0)
 
     health_parser = subparsers.add_parser("health", help="Check loopback Ollama and Open WebUI")
     health_parser.add_argument("--service", choices=("all", "ollama", "webui"), default="all")
@@ -87,8 +97,51 @@ def _init(root: Path, *, force: bool) -> int:
     return 0
 
 
+def _command_succeeds(argv: Sequence[str], *, timeout: float = 5) -> bool:
+    try:
+        completed = subprocess.run(
+            argv,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+            timeout=timeout,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return completed.returncode == 0
+
+
+def _read_compose_version(docker: str, *, timeout: float = 5) -> tuple[int, int, int] | None:
+    try:
+        completed = subprocess.run(
+            (docker, "compose", "version", "--short"),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            check=False,
+            timeout=timeout,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if completed.returncode != 0:
+        return None
+    match = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)(?:[-+][0-9A-Za-z.-]+)?", completed.stdout.strip())
+    if match is None:
+        return None
+    return tuple(int(value) for value in match.groups())
+
+
+def _version_text(version: tuple[int, int, int]) -> str:
+    return ".".join(str(value) for value in version)
+
+
 def _doctor(root: Path) -> int:
     defects: list[str] = []
+    runtime_issues: list[str] = []
     print(f"[ok] Python {sys.version_info.major}.{sys.version_info.minor}")
 
     for name in (".env.example", "compose.yaml", "config/models.lock.yaml"):
@@ -104,17 +157,56 @@ def _doctor(root: Path) -> int:
     else:
         print("[ok] example configuration parses")
 
-    for executable, label in (("docker", "Docker CLI"), ("ollama", "native Ollama CLI")):
-        if shutil.which(executable):
-            print(f"[runtime] {label} detected")
+    docker = shutil.which("docker")
+    if docker:
+        print("[runtime] Docker CLI detected")
+        for arguments, label, required in (
+            ((docker, "version"), "Docker daemon", True),
+            ((docker, "buildx", "version"), "Docker Buildx plugin", True),
+        ):
+            state = "available" if _command_succeeds(arguments) else "unavailable"
+            print(f"[runtime] {label} {state}")
+            if required and state == "unavailable":
+                runtime_issues.append(f"{label} is required")
+
+        minimum_text = _version_text(MINIMUM_COMPOSE_VERSION)
+        compose_version = _read_compose_version(docker)
+        if compose_version is None:
+            print(f"[runtime] Docker Compose unavailable or unreadable; require >= {minimum_text}")
+            runtime_issues.append(f"Docker Compose >= {minimum_text} is required")
+        elif compose_version < MINIMUM_COMPOSE_VERSION:
+            print(
+                "[runtime] Docker Compose "
+                f"{_version_text(compose_version)} unsupported; require >= {minimum_text}"
+            )
+            runtime_issues.append(f"Docker Compose >= {minimum_text} is required")
         else:
-            print(f"[runtime] {label} not detected; install only for the matching runtime mode")
+            print(
+                "[runtime] Docker Compose "
+                f"{_version_text(compose_version)} available (minimum {minimum_text})"
+            )
+    else:
+        print("[runtime] Docker CLI not detected; required for every container mode")
+        runtime_issues.append("Docker CLI is required")
+
+    if shutil.which("ollama"):
+        print("[runtime] native Ollama CLI detected")
+    else:
+        print("[runtime] native Ollama CLI not detected; install only for native-host mode")
 
     if defects:
         for defect in defects:
             print(f"[error] {defect}")
         print(f"Doctor found {len(defects)} source defect(s).")
         return 1
+    if runtime_issues:
+        for issue in runtime_issues:
+            print(f"[runtime-error] {issue}")
+        print(
+            f"Doctor found {len(runtime_issues)} runtime prerequisite issue(s) and no source "
+            "defects."
+        )
+        return 2
     print("Doctor found no source defects. Runtime prerequisites are reported separately.")
     return 0
 
@@ -142,6 +234,26 @@ def _health(root: Path, *, service: str, timeout: float, retries: int) -> int:
         state = "ok" if result.healthy else "fail"
         print(f"[{state}] {result.name}: {result.code}")
     return 0 if all(result.healthy for result in results) else 1
+
+
+def _provision_models(root: Path, *, timeout: float) -> int:
+    values = load_project_values(root)
+    bind_address = get_text(values, "BIND_ADDRESS", default="127.0.0.1")
+    host = f"[{bind_address}]" if ":" in bind_address else bind_address
+    port = get_int(values, "WEBUI_PORT", default=3000, minimum=1, maximum=65535)
+    result = provision_chat_models(
+        base_url=f"http://{host}:{port}",
+        email=get_text(values, "WEBUI_ADMIN_EMAIL", default="admin@local.invalid"),
+        password=get_text(values, "WEBUI_ADMIN_PASSWORD"),
+        model_ids=(get_text(values, "CHAT_MODEL"),),
+        timeout=timeout,
+    )
+    print(
+        "Open WebUI chat model access ready: "
+        f"created={len(result.created)} updated={len(result.updated)} "
+        f"existing={len(result.existing)} retired={len(result.retired)}"
+    )
+    return 0
 
 
 def _privacy(root: Path, *, strict: bool) -> int:
@@ -228,6 +340,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 timeout=options.timeout,
                 retries=options.retries,
             )
+        if options.command == "provision-models":
+            return _provision_models(root, timeout=options.timeout)
         if options.command == "privacy":
             return _privacy(root, strict=options.strict)
         if options.command == "cost":
@@ -236,7 +350,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _backup(root, output_dir=options.output_dir)
         if options.command == "restore-check":
             return _restore_check(options.archive)
-    except (BackupError, ConfigError, OSError, ValueError) as exc:
+    except (BackupError, ConfigError, OSError, ValueError, WebUIProvisionError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     raise AssertionError("argparse accepted an unknown command")

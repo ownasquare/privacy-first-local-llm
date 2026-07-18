@@ -9,13 +9,16 @@ retrieves vectors on an internal container network.
 
 The default posture is deliberately narrow:
 
-- Open WebUI and the containerized Ollama API publish only to `127.0.0.1`.
+- In normal online mode, Open WebUI and the containerized Ollama API publish only to
+  `127.0.0.1`. Cached-offline mode resets those direct publications and uses the fixed loopback
+  relay instead. `127.0.0.1` is the only supported `BIND_ADDRESS` across both modes.
 - Chroma has no host port. That matters because current Chroma v1 has no built-in
   authentication implementation.
 - Hosted model APIs, web search, direct browser connections, telemetry, community sharing,
   and Ollama cloud features are disabled in configuration.
-- An offline Compose override can remove container egress after the images and models have
-  completed their initial download.
+- An offline Compose override places the application services on internal networks after the
+  images and models are cached; separate live probes are required for both the application and
+  relay egress claims.
 - Local data remains local to the configured host paths, but it is not automatically
   encrypted. Use full-disk encryption and encrypted backup storage.
 
@@ -26,7 +29,7 @@ dependency, or administrator cannot read local data.
 
 | Surface | Purpose | Default |
 | --- | --- | --- |
-| Ollama `0.32.1` | Local generation and embeddings | `qwen3:4b` + `embeddinggemma` |
+| Ollama `0.32.1` | Local generation and embeddings | `qwen3:4b-instruct-2507-q4_K_M` + `embeddinggemma` |
 | Open WebUI `v0.10.2` | Authenticated chat, ingestion, retrieval, and citations | `http://127.0.0.1:3000` |
 | Chroma `1.5.9` | Open WebUI's HTTP vector backend | Internal network only |
 | Operations CLI | Init, diagnostics, privacy audit, cost report, backup checks | `bin/local-llm` |
@@ -38,8 +41,16 @@ Chroma server to that client version. See the
 
 ## Start here
 
-Requirements are Python 3.11+, Docker with Compose v2 for the container stack, adequate disk
-space for images/models, and optional native Ollama for the Apple Silicon mode.
+Requirements are Python 3.11+, a Docker-compatible engine with Docker Compose `>=2.33.1` for the
+container stack, adequate disk space for images/models, and optional native Ollama for the Apple
+Silicon mode. The Compose floor is required by the offline `gw_priority` and `!reset` topology.
+Docker Desktop and Colima are both compatible on macOS; the portable baseline does not require
+Docker Desktop specifically. `bin/local-llm doctor` parses the installed Compose version and exits
+`2` for a missing or unsupported required runtime prerequisite.
+
+See Docker's Compose references for
+[`gw_priority`](https://docs.docker.com/reference/compose-file/services/#gw_priority) and
+[`!reset`](https://docs.docker.com/reference/compose-file/merge/#reset-value).
 
 ```bash
 make help
@@ -75,11 +86,15 @@ make status
 make verify
 ```
 
+When the cached offline profile is active, use `make status-offline` and `make logs-offline` so the
+fixed loopback relay is included in operational readback.
+
 ## RAG in one picture
 
 ```text
 Browser on loopback
         |
+        |  (offline mode: fixed relay)
         v
 Open WebUI -- chat request ------------------> Ollama chat model
      |
@@ -116,18 +131,34 @@ Local inference has no hosted per-token API bill. It is not free:
 "cloud-equivalent" figure is a user-supplied comparison, not a quote, forecast, or claim of
 savings. See [Cost and privacy](docs/local-llm/COST-PRIVACY.md).
 
-## Three proof layers
+## Four proof layers
 
 | Layer | What it can prove | What it cannot prove |
 | --- | --- | --- |
 | **Source-level proof** | Tests, pinned configuration, static privacy invariants, backup safety, and Compose shape | That containers start or a model answers on this machine |
 | **Live runtime proof** | Local Ollama generation/embedding, Chroma add-query-delete, and Open WebUI health | Open WebUI's complete upload-to-answer citation UX |
-| **Browser/citation proof** | A user can upload the fixture, retrieve its unique fact, see the source, and resist the prompt-injection fixture | Production security or correctness for arbitrary documents |
+| **Browser/citation proof** | A user can ingest the fixture, retrieve its unique fact, see the source, and resist the prompt-injection fixture | Production security or correctness for arbitrary documents |
+| **Offline-network proof** | Cached startup, source-current verifier identity, internal app networks, loopback relay, and failed app/relay public-IP probes | Whole-workstation, LAN-firewall, or universal no-route status |
 
 These layers are intentionally not collapsed into one green result. On the authoring host as of
-2026-07-17, Docker and Ollama are absent, so live runtime and browser/citation proof are **not
-run** here. Source-level checks can still run with Python tooling; the completion evidence must
-record their actual results rather than treating this README as proof.
+2026-07-17, a Colima VZ `arm64` VM is running with 6 CPUs, 12 GiB memory, and an 80 GiB disk.
+Docker Desktop's subscription terms were not accepted, and Docker Desktop is not the runtime used
+for this project. The final cached-offline topology removes direct Ollama and Open WebUI host
+publications; the fixed relay alone publishes loopback ports `11435` and `3000`. Chroma has no
+published host port. The required
+`qwen3:4b-instruct-2507-q4_K_M` and `embeddinggemma` models are present in the container Ollama
+store. The earlier `qwen3:4b` thinking artifact remains cached only as an explicit rollback option;
+it is not the selected default. Its project-managed Open WebUI row is soft-disabled, while the
+exact instruct ID is the configured default and the only one of the two exposed by the refreshed
+effective model catalog.
+
+Final acceptance is now complete for the documented local synthetic scope. The live verifier,
+fresh instruct-model browser/citation and injection workflow, cached-offline component verifier,
+continued offline RAG, active-retrieval deletion, and deliberate public-IP denial for both Open
+WebUI and the relay passed. Those layers remain distinct: the relay observation is not a
+whole-workstation firewall claim, direct automated file-picker import remains unproved, and active
+retrieval deletion is not physical byte erasure. See
+[`docs/local-llm/2026-07-17-final-runtime-acceptance.md`](docs/local-llm/2026-07-17-final-runtime-acceptance.md).
 
 ## Runtime modes
 
@@ -135,7 +166,7 @@ record their actual results rather than treating this README as proof.
 | --- | --- | --- |
 | Container Ollama | Portable CPU setup and Linux GPU overrides | Ollama and Open WebUI are loopback-published; Chroma remains internal |
 | Native macOS Ollama | Apple Silicon acceleration | Docker-to-host access is a separate firewall/bind-address proof boundary |
-| Offline containers | Cached, egress-restricted operation | `rag-private` is always internal; offline also makes `model-runtime` internal after every required image/model is local |
+| Offline containers | Cached, egress-restricted operation | Application networks are internal; the fixed-destination relay alone publishes loopback access, and its observed egress failure is not a universal firewall guarantee |
 | Continue.dev | Optional editor assistance through host Ollama | Continue has its own code index; it does not share Open WebUI's Chroma collections |
 
 ## Data map

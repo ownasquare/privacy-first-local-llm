@@ -1,6 +1,6 @@
 # ADR 0003: Pin Runtime Versions and Record Model Identity
 
-- Status: Accepted
+- Status: Partially superseded by Decision 0004 for chat-model selection; otherwise accepted
 - Date: 2026-07-17
 - Decision owners: Project maintainers
 
@@ -95,4 +95,3 @@ preserve truthful absent-artifact status and embedding reindex policy.
 - [Ollama embeddings](https://docs.ollama.com/capabilities/embeddings)
 - [Ollama model library](https://ollama.com/library)
 - [Chroma releases](https://github.com/chroma-core/chroma/releases)
-

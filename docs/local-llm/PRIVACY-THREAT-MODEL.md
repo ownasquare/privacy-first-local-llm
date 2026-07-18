@@ -20,7 +20,8 @@ deployment safe.
 5. Generated secrets, source documents, vectors, chats, and backups remain out of version control
    and diagnostic output.
 6. Operators can enumerate, back up, validate, delete, and reindex persistent data deliberately.
-7. Evidence states exactly whether it is source-level, live runtime, or browser/citation proof.
+7. Evidence states exactly whether it is source-level, live runtime, browser/citation, or offline
+   network proof.
 
 ## Assets
 
@@ -82,7 +83,7 @@ manifest → encrypted destination. The backup expands the number of sensitive c
 | Accidental LAN exposure | `127.0.0.1` published bindings; strict privacy audit | Docker/OS bugs or changed `.env`; inspect resolved Compose and test from another host if boundary matters |
 | Unauthenticated Chroma access | No host port; Compose-only DNS/network | Any later port, shared network, proxy, or compromised peer exposes it; Chroma v1 has no built-in auth |
 | Remote/cloud model use | `OLLAMA_NO_CLOUD=1`; reject `-cloud`; disable OpenAI APIs/direct connections | Native Ollama config can drift; verify running process and installed tags |
-| Container egress | `rag-private` always internal; cached offline makes `model-runtime` internal | Normal bootstrap/update model plane has egress; browser, native Ollama, and Docker daemon remain outside |
+| Container egress | `rag-private` always internal; cached offline makes `model-runtime` internal; fixed relay; separate app/relay probes | Relay ingress can retain a default route; browser, native Ollama, Docker daemon, host/LAN, and privileged Docker admins remain outside |
 | Web/UI feature exfiltration | Disable search/fetch, webhooks, community sharing, telemetry, external providers | Admin/source changes or installed tools/functions can reopen paths |
 | Persistent-config drift | `ENABLE_PERSISTENT_CONFIG=False` | Admin UI changes may be temporary and misleading; restart/readback required |
 | Prompt injection in documents | Treat retrieved content as untrusted; tools/web disabled; fixture test; citations | A model can still follow malicious text or disclose retrieved context; use least-privilege collections |
@@ -112,14 +113,16 @@ Call the **container path offline** only when all are true:
 
 1. Required images and model blobs were downloaded previously.
 2. `compose.offline.yaml` is part of the resolved running configuration.
-3. `rag-private` is internal, `model-runtime` is internal under the offline override, and a
-   deliberate container egress probe fails.
+3. `rag-private` and `model-runtime` are internal under the offline override; application services
+   have no direct publications; only the fixed-destination relay joins `loopback-ingress`.
 4. Remote APIs, search/fetch, telemetry, and Ollama cloud remain disabled.
-5. Real chat and indexed retrieval still work without network access.
+5. Separate bounded public-IP probes fail from both Open WebUI and the relay. Disabled ingress
+   masquerading alone is not accepted as a universal firewall/no-route proof.
+6. Real chat and indexed retrieval still work through the loopback relay.
 
-Call the **whole workstation offline** only with separate evidence for native Ollama, browser,
-Docker Desktop/daemon, OS services, extensions, and every other process. This project alone cannot
-make that broader claim.
+Call the **whole workstation offline** only with separate evidence for native Ollama, browser, the
+container runtime VM/daemon, OS services, extensions, and every other process. This project alone
+cannot make that broader claim.
 
 ## Retention and deletion
 
@@ -127,7 +130,8 @@ make that broader claim.
   not needed.
 - Set a retention policy for chats, uploads, vectors, artifacts, logs, and backups.
 - Delete through Open WebUI's knowledge/file controls so file records and RAG embeddings are
-  removed together, then verify the UI/readback.
+  removed from active retrieval together, then verify the UI/readback. Classify this as
+  retrieval deletion, not physical erasure of uploaded bytes from the Open WebUI volume.
 - Treat chat quotations and exported/downloaded copies separately.
 - Expire or destroy backups under their own retention schedule.
 - Reindex rather than reuse collections when the embedding model changes.
@@ -139,13 +143,32 @@ make that broader claim.
 | No public Compose bind | Source audit + resolved Compose + live socket/readback |
 | Chroma internal only | Resolved Compose + failed host/LAN connection + successful internal verifier call |
 | Local models only | `.env`/policy audit + running Ollama tag inventory + real inference |
-| Container egress blocked | Offline resolved Compose + deliberate failed external request |
-| RAG works | Real upload/query and visible source in browser |
+| Tested container/relay public-IP egress blocked | Offline resolved Compose + separate bounded failed requests from Open WebUI and the relay |
+| RAG works | Real browser ingestion/query and visible source; the accepted run used Add text |
 | Prompt-injection fixture contained | Browser run with fixture and recorded expected/actual behavior |
 | Data removed | UI deletion + application/vector readback + backup-retention decision |
 
-As of 2026-07-17, Docker and Ollama are absent on the authoring host. This threat model is
-source-level design evidence; live network and browser claims remain not run there.
+As of 2026-07-17, the authoring host uses a Colima VZ `arm64` runtime with 6 CPUs, 12 GiB memory,
+and an 80 GiB disk. Docker Desktop terms were not accepted and Docker Desktop is not used. In the
+final cached-offline topology, Ollama, Open WebUI, and Chroma have no direct host publication; the
+fixed relay alone publishes `127.0.0.1:11435` and `127.0.0.1:3000`. The required
+`qwen3:4b-instruct-2507-q4_K_M` and `embeddinggemma` models are present. The
+older `qwen3:4b` thinking artifact remains cached for rollback but is not selected.
+Its project-managed Open WebUI row is inactive and excluded from the refreshed effective catalog;
+retirement does not delete the local Ollama blob.
+
+The online component verifier and the documented browser Add-text workflow passed. The browser
+proof retrieved `heliotrope-7291` only when grounded, returned `UNKNOWN` in the ungrounded control,
+returned `cobalt-lantern-204` without exposing the unique-fact token for the supplied injection
+fixture, cited only local `.txt` sources, and returned `UNKNOWN` plus `No sources found` after
+retrieval deletion. Both synthetic knowledge bases were then deleted. The current instruct-model
+run repeated those checks and continued grounded retrieval through the cached-offline relay before
+repeating active-retrieval deletion and cleanup. This proves the stated synthetic workflow, not
+general injection safety or physical erasure. Direct browser file-picker import was blocked by
+extension file-URL permission and is not claimed. Cached-offline loopback and deliberate
+public-IP denial for both Open WebUI and the relay passed, but the relay ingress bridge is not a
+universal firewall/no-route control. See
+[`2026-07-17-final-runtime-acceptance.md`](2026-07-17-final-runtime-acceptance.md).
 
 ## Official references
 

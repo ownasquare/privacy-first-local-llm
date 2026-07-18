@@ -16,6 +16,7 @@ backups/*.tar.gz
 backups/*.json
 artifacts/*.json
 artifacts/*.md
+artifacts/*.png
 knowledge/inbox/*
 state/*
 

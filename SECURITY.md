@@ -8,7 +8,9 @@ identity, authorization, TLS, rate-limit, monitoring, and security review.
 
 The default controls are defense in depth:
 
-- Open WebUI and container Ollama bind to loopback only.
+- In normal online modes, Open WebUI and container Ollama publish directly to loopback only. In
+  cached offline mode, their direct publications are removed and a fixed-destination relay is the
+  only service that publishes the same two loopback endpoints.
 - Chroma is not published to the host. Current Chroma v1 has no built-in authentication
   implementation, so network isolation is mandatory.
 - Open WebUI authentication is enabled and signup is disabled.
@@ -16,7 +18,8 @@ The default controls are defense in depth:
   community sharing, admin chat access/export, telemetry, and update checks are disabled.
 - Ollama cloud features are disabled and `-cloud` model tags are rejected by the project privacy
   audit.
-- The offline override removes container egress after provisioning.
+- The offline override places application services on internal networks after provisioning and
+  requires separate public-IP denial probes for both Open WebUI and the dual-homed relay.
 - Services drop Linux capabilities, request `no-new-privileges`, rotate logs, and persist only
   the state that must survive restarts.
 
@@ -37,8 +40,10 @@ Not supported without additional design and review:
 - installing unreviewed Open WebUI tools, functions, browser extensions, models, or document
   parsers.
 
-Never change `BIND_ADDRESS` to `0.0.0.0`, publish Chroma, or create a tunnel as a convenience
-fix. Add an authenticated, TLS-terminating gateway and perform a new threat assessment first.
+Only exact `BIND_ADDRESS=127.0.0.1` is supported; aliases such as `localhost`, `::1`, or another
+127/8 address are rejected because the offline relay uses a fixed IPv4 loopback binding. Never
+publish Chroma or create a tunnel as a convenience fix. Add an authenticated, TLS-terminating
+gateway and perform a new threat assessment first.
 
 ## Sensitive data inventory
 
@@ -84,7 +89,7 @@ Model files and container images are executable supply-chain inputs. Before upgr
 - review upstream release/security notes;
 - update the explicit version/tag lock and, after pulling, record local digests;
 - back up data;
-- run source-level, live runtime, and browser/citation acceptance separately;
+- run source-level, live runtime, browser/citation, and offline-network acceptance separately;
 - never silently reuse an old Chroma index after changing the embedding model.
 
 Version tags improve repeatability but are weaker than immutable digests. See
@@ -94,8 +99,17 @@ Version tags improve repeatability but are weaker than immutable digests. See
 
 `OFFLINE_MODE=True`, `HF_HUB_OFFLINE=1`, disabled web features, and `OLLAMA_NO_CLOUD=1` are useful
 application controls. They are not equivalent to a network policy. `rag-private` is always
-internal, isolating Chroma from ordinary egress. The cached offline Compose override is the stronger
-container boundary because it also makes `model-runtime` internal after provisioning.
+internal, isolating Chroma from ordinary egress. The cached offline Compose override also makes
+`model-runtime` internal after provisioning and removes direct host publications from Open WebUI
+and Ollama.
+
+`offline-loopback-gateway` is the only dual-homed service. It forwards two source-fixed listeners
+to Open WebUI and Ollama and is the only service published on exact host loopback. Its
+`loopback-ingress` bridge disables IP masquerading, but the relay can retain a default route; this
+is not a universal firewall or no-route guarantee and does not establish LAN isolation. Acceptance
+therefore requires separate bounded public-IP requests to fail from Open WebUI and from the relay.
+The fixed relay destinations, internal application networks, hard-coded host binding, hardened
+container settings, and live probes are cumulative controls, not whole-workstation offline proof.
 
 Native macOS Ollama is outside that container-only boundary. Open WebUI reaches it through
 `host.docker.internal`; the Ollama bind address and macOS firewall must be reviewed independently.
@@ -113,8 +127,10 @@ bin/local-llm privacy --strict
 make help
 ```
 
-The strict privacy audit is source/configuration evidence only. Live service checks and the
-manual browser/citation flow remain separate acceptance layers. See
+The strict privacy audit is source/configuration evidence only. Live component checks, the manual
+browser/citation flow, and offline app-plus-relay network probes remain separate acceptance layers.
+For offline diagnostics, use `make status-offline` and `make logs-offline` so the relay is included;
+the normal-mode `make status` and `make logs` targets do not resolve the offline override. See
 [Testing](docs/local-llm/TESTING.md).
 
 ## Vulnerability reporting
@@ -131,4 +147,5 @@ For an upstream vulnerability, also use the vendor's official security channel:
 - [Chroma security policy](https://github.com/chroma-core/chroma/security/policy)
 
 Do not claim remediation complete until the updated source/configuration passes, the affected
-runtime is rebuilt, and the relevant browser path is retested.
+runtime is rebuilt, the relevant browser path is retested, and the offline app-plus-relay probes
+pass when cached offline mode is in scope.

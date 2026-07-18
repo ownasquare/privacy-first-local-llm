@@ -14,6 +14,9 @@ from typing import Any
 
 import chromadb
 
+DEFAULT_CHAT_MODEL = "qwen3:4b-instruct-2507-q4_K_M"
+REASONING_TAGS = ("<think>", "</think>", "<thinking>", "</thinking>")
+
 
 def request_json(
     url: str, payload: dict[str, Any] | None = None, timeout: float = 30
@@ -60,8 +63,11 @@ def main() -> int:
     open_webui_url = os.environ.get("OPEN_WEBUI_URL", "http://open-webui:8080").rstrip("/")
     chroma_host = os.environ.get("CHROMA_HOST", "chroma")
     chroma_port = int(os.environ.get("CHROMA_PORT", "8000"))
-    chat_model = os.environ.get("CHAT_MODEL", "qwen3:4b")
+    chat_model = os.environ.get("CHAT_MODEL", DEFAULT_CHAT_MODEL)
     embedding_model = os.environ.get("EMBEDDING_MODEL", "embeddinggemma")
+    verification_mode = os.environ.get("VERIFICATION_MODE", "online")
+    if verification_mode not in {"online", "offline", "native-host"}:
+        raise AssertionError("VERIFICATION_MODE must identify a supported runtime boundary")
     artifact_path = Path(os.environ.get("ARTIFACT_PATH", "/artifacts/runtime-verification.json"))
 
     started = time.monotonic()
@@ -93,13 +99,25 @@ def main() -> int:
             "model": chat_model,
             "messages": [{"role": "user", "content": "Reply with exactly LOCAL_OK"}],
             "stream": False,
+            "think": False,
             "options": {"temperature": 0},
         },
         timeout=180,
     )
-    content = generation.get("message", {}).get("content", "")
+    message = generation.get("message")
+    if not isinstance(message, dict):
+        raise AssertionError("Local generation did not return an assistant message")
+    content = message.get("content", "")
+    if not isinstance(content, str):
+        raise AssertionError("Local generation returned invalid assistant content")
     if "LOCAL_OK" not in content:
         raise AssertionError("Local generation did not return the required marker")
+    thinking = message.get("thinking")
+    if thinking is not None and thinking != "":
+        raise AssertionError("Selected chat model returned a structured reasoning trace")
+    folded_content = content.casefold()
+    if any(tag in folded_content for tag in REASONING_TAGS):
+        raise AssertionError("Selected chat model returned tagged reasoning content")
 
     client = chromadb.HttpClient(host=chroma_host, port=chroma_port)
     collection_name = f"runtime-verification-{uuid.uuid4().hex}"
@@ -117,6 +135,7 @@ def main() -> int:
     artifact = {
         "schema_version": 1,
         "verified_at": datetime.now(UTC).isoformat(),
+        "mode": verification_mode,
         "scope": "live local component proof; not Open WebUI black-box citation proof",
         "services": {"ollama": "pass", "chroma": "pass", "open_webui_health": "pass"},
         "models": {"chat": chat_model, "embedding": embedding_model},
@@ -125,6 +144,7 @@ def main() -> int:
             "prompt_tokens": generation.get("prompt_eval_count"),
             "output_tokens": generation.get("eval_count"),
             "total_duration_ns": generation.get("total_duration"),
+            "reasoning_output": "absent",
         },
         "elapsed_seconds": round(time.monotonic() - started, 3),
     }

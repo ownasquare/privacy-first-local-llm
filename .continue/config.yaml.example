@@ -5,7 +5,7 @@ schema: v1
 models:
   - name: Local Qwen Chat
     provider: ollama
-    model: qwen3:4b
+    model: qwen3:4b-instruct-2507-q4_K_M
     apiBase: http://127.0.0.1:11434
     roles:
       - chat
@@ -25,4 +25,3 @@ models:
     apiBase: http://127.0.0.1:11434
     roles:
       - embed
-

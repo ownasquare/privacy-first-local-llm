@@ -36,7 +36,8 @@ Expected behavior:
   `GENERATE_*` template marker, `init` replaces the template values atomically so placeholders
   cannot become live credentials. `bin/local-llm init --force` replaces valid existing bootstrap
   values and can invalidate sessions, so back up first.
-- `doctor` classifies missing tools/services as prerequisites rather than source failures.
+- `doctor` classifies missing tools/services as prerequisites rather than source failures and
+  exits `2` for required runtime issues, including Docker Compose older than `2.33.1`.
 - `privacy --strict` exits nonzero for policy errors such as a public bind, cloud model tag,
   published Chroma port, enabled remote features, generation placeholders, or tracked `.env`.
 
@@ -44,9 +45,17 @@ Expected behavior:
 
 1. Select `make up`, `make up-host`, `make up-nvidia`, `make up-amd`, or `make up-offline`.
 2. Start only one mode/override combination.
-3. Check service state with `make status`.
-4. Run `make health` for bounded host-loopback checks.
-5. Confirm the expected local chat model is selected in Open WebUI.
+3. Allow the target to run `bin/local-llm provision-models` after service health. It authenticates
+   only to the loopback WebUI, reads only the configured `CHAT_MODEL`, and creates a private active
+   workspace record when absent. For an existing project-managed record it preserves unrelated
+   metadata and parameters while reconciling `think=false`, `max_tokens=512`, and the exact
+   privacy/RAG capability profile described under Administrator operations. It also makes the
+   selected ID Open WebUI's default and soft-disables stale private/native rows bearing this
+   project's marker; model blobs remain in Ollama.
+4. Check service state with `make status` for normal modes or `make status-offline` for cached
+   offline mode; the latter includes the fixed loopback relay.
+5. Run `make health` for bounded host-loopback checks.
+6. Confirm the expected local chat model is selected in Open WebUI.
 
 A healthy HTTP endpoint is not model readiness. After upgrades/restarts, run a real local chat and,
 when knowledge is in scope, a known citation query.
@@ -104,13 +113,19 @@ vectors from the prior model with queries from the new model. Follow [RAG design
 
 1. Complete online provisioning and one full acceptance pass.
 2. Stop the normal stack.
-3. Run `make up-offline`; it keeps `rag-private` internal and makes `model-runtime` internal.
-4. Confirm previously cached chat and indexed RAG work.
-5. Perform a deliberate egress-denial check from the container boundary.
-6. Record whether native Ollama is in use. If it is, container isolation does not cover the native
+3. Run `make up-offline`; it makes both application networks internal, resets direct application
+   publications, and starts the fixed loopback relay.
+4. Run `make verify-offline`; it must accept the source-current cached verifier identity before
+   component work and must not build or pull.
+5. Confirm host loopback access traverses the relay and previously cached chat/indexed RAG work.
+6. Require deliberate public-IP requests to fail from both Open WebUI and the relay. Keep those
+   observations separate: the relay's non-masqueraded ingress bridge is not a universal firewall.
+7. Record whether native Ollama is in use. If it is, container isolation does not cover the native
    process; capture separate host firewall/network evidence.
 
 The target passes `--pull never`; a missing image must fail locally rather than contact a registry.
+The verifier image tag and label must match the deterministic hash of the current verifier
+Dockerfile, locked requirements, and verifier source or `make verify-offline` fails before use.
 To update, leave offline mode deliberately, back up, pull reviewed versions/models, validate, and
 then re-enter offline mode. Do not silently allow fallback egress when a cached artifact is missing.
 
@@ -118,10 +133,43 @@ then re-enter offline mode. Do not silently allow fallback egress when a cached 
 
 - The generated admin account exists only on a fresh Open WebUI database and is seeded from
   `.env`. Signup remains disabled.
+- Automatic model provisioning keeps `BYPASS_ADMIN_ACCESS_CONTROL=False`. It uses the administrator
+  account as the model-record owner rather than bypassing per-model checks, creates no public
+  access grants, and never registers `EMBEDDING_MODEL` as a chat model. The selected explicit
+  Qwen3 Instruct-2507 artifact is non-thinking by design; the managed `think=false` value remains a
+  defense-in-depth request control. The default visible response budget stays capped at 512 tokens
+  for bounded latency and local resource use. Open WebUI's browser streaming contract remains
+  enabled.
+- The managed capability profile enables only file upload/context, citations, and status updates.
+  It disables vision, web search, image generation, code interpreter, terminal, built-in tools,
+  and usage reporting. `usage=false` is deliberate: the local deployment fails closed rather than
+  relying on a version-dependent default. This prevents a null capability record from falling
+  back to Open WebUI's broad default tool set and avoids injecting its large tool prompt into the
+  4B local model. Reconciliation preserves unrelated metadata and parameters, but replaces the
+  capability object with the exact allowlist. Unknown or future capability keys therefore cannot
+  remain truthy by inheritance.
+- Every create/update is followed by a fresh exact GET readback covering ID, administrator owner,
+  native/private shape, name, management marker, active state, managed parameters, and the exact
+  capability object. Stale project-managed rows are discovered across both native and paginated
+  custom inventories, soft-disabled with their own readback, and required to disappear from a
+  refreshed authenticated `/api/models` catalog. Unrelated rows and cached Ollama blobs are not
+  removed.
+- The command emits only created/updated/existing/retired counts. It never prints credentials, bearer
+  tokens, or raw response bodies, and it rejects non-loopback destinations before sending
+  credentials. Its HTTP client ignores inherited proxy settings and refuses redirects so local
+  credentials cannot be forwarded away from the checked loopback destination. Session tokens with
+  control characters, whitespace, or excessive length are rejected, and request-construction,
+  opener, and protocol failures are converted to fixed redacted errors.
 - `ENABLE_PERSISTENT_CONFIG=False` means environment/Compose values win on restart. Admin UI
   changes to persistent configuration can appear active but disappear after restart.
 - Change the administrator password through the supported UI. Keep the local `.env` bootstrap
   value and recovery expectations synchronized under an explicit procedure; do not print either.
+- If that password drifts, services can be healthy while the post-start provisioning command exits
+  nonzero. Reconcile the protected `.env` value through the supported account procedure; do not
+  work around the failure by enabling the admin access-control bypass.
+- The reconciler refuses to overwrite a record owned by another account, an inactive record, a
+  shared record, or a different custom-model shape. Resolve those states explicitly in Workspace
+  rather than turning provisioning into an access-control bypass.
 - Treat `WEBUI_SECRET_KEY` rotation as a session-invalidating maintenance event: stop, back up,
   rotate, restart, sign in again, and test.
 
@@ -165,7 +213,9 @@ claim. See [Cost and privacy](COST-PRIVACY.md).
 
 ## Logs and diagnostics
 
-Use `make status` and the bounded `make logs` target. Capture only the minimum window needed.
+Use `make status` and the bounded `make logs` target for normal modes. Use
+`make status-offline` and `make logs-offline` in cached offline mode so the relay is included.
+Capture only the minimum window needed.
 Before sharing:
 
 - remove credentials, cookies, authorization headers, `.env`, prompt/response text, document
@@ -214,7 +264,7 @@ For suspected exposure or compromise:
 3. Rotate the administrator password and WebUI secret from a trusted host; invalidate sessions.
 4. Quarantine compromised backups/images/models and inspect host/browser/extension access.
 5. Restore only from a validated pre-incident archive into a clean staging environment.
-6. Re-run all three proof layers and document residual risk before returning to use.
+6. Re-run all four proof layers and document residual risk before returning to use.
 
 Never upload the affected corpus or secrets to an external diagnostic service without explicit
 authorization and a new disclosure decision.

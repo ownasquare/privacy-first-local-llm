@@ -32,6 +32,7 @@ jobs:
         run: |
           docker compose --profile container-ollama config --quiet
           docker compose -f compose.yaml -f compose.offline.yaml --profile container-ollama config --quiet
+          docker compose -f compose.yaml -f compose.offline.yaml --profile verify config --quiet
           docker compose -f compose.yaml -f compose.host-ollama.yaml --profile verify-host config --quiet
           docker compose -f compose.yaml -f compose.nvidia.yaml --profile container-ollama config --quiet
           docker compose -f compose.yaml -f compose.amd.yaml --profile container-ollama config --quiet

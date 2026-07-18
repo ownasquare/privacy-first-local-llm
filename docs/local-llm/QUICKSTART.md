@@ -7,7 +7,7 @@
 | macOS Apple Silicon | Native Ollama + container Open WebUI/Chroma | Best local acceleration; firewall proof is separate |
 | Linux with NVIDIA | Container mode + NVIDIA override | Requires NVIDIA Container Toolkit |
 | Linux with supported AMD GPU | Container mode + AMD override | Requires `/dev/kfd`, `/dev/dri`, and ROCm-compatible hardware |
-| Any Docker host | All-container CPU mode | Portable but potentially slow |
+| Any Docker-compatible host | All-container CPU mode | Portable but potentially slow |
 
 If privacy evidence matters more than speed, establish the all-container boundary first, then add
 native-host Ollama as a separately verified mode.
@@ -15,10 +15,15 @@ native-host Ollama as a separately verified mode.
 ## 2. Check prerequisites
 
 - Python 3.11 or newer.
-- Docker Engine/Desktop with Compose v2 for the UI and Chroma.
+- A Docker-compatible engine with Docker Compose `>=2.33.1` for the UI, Chroma, and the offline
+  `gw_priority`/`!reset` topology.
 - Enough free disk for images, model downloads, document copies, vectors, and backups.
 - Native Ollama only for the macOS host mode.
 - Full-disk encryption and a firewall appropriate to the host.
+
+Docker documents the relevant minimum-version features under
+[`gw_priority`](https://docs.docker.com/reference/compose-file/services/#gw_priority) and
+[`!reset`](https://docs.docker.com/reference/compose-file/merge/#reset-value).
 
 This repository's operator interfaces are self-documenting. Start here so commands stay aligned
 with the installed version:
@@ -43,8 +48,28 @@ permissions, and creates local state directories. It is idempotent and does not 
 values. Review non-secret choices such as model tags, ports, memory limits, and cost inputs in
 `.env`; never commit it.
 
-`doctor` distinguishes missing runtime prerequisites from source defects. `privacy --strict`
-checks the static/local policy but does not prove a live network boundary.
+`doctor` distinguishes missing runtime prerequisites from source defects, parses the installed
+Compose version, and exits `2` when a required runtime is missing or Compose is older than
+`2.33.1`. `privacy --strict` checks the static/local policy but does not prove a live network
+boundary.
+
+### Unprivileged macOS container runtime
+
+Colima is a compatible macOS option when Docker Desktop is unavailable or its privileged setup is
+undesired. Install the Homebrew `colima`, `docker`, `docker-compose`, and `docker-buildx` formulae,
+follow the formula caveat so Docker can find both plugins, then start a local VM sized for the
+selected models. Buildx is required to create the local verifier image. For the default 4B model,
+this is a practical starting point on a machine with sufficient RAM and disk:
+
+```bash
+colima start --cpus 6 --memory 12 --disk 80 --vm-type vz --mount-type virtiofs
+docker version
+docker compose version
+docker buildx version
+```
+
+The active Docker context should be `colima`. Colima is still a VM/daemon outside the Compose
+networks, so the same host-versus-container proof boundary applies.
 
 ## 4. Provision and start
 
@@ -67,10 +92,35 @@ make status
 make verify
 ```
 
+Every supported `make up*` target waits for Open WebUI health and then runs
+`bin/local-llm provision-models`. That local-only step signs in with the private `.env`
+administrator credentials and ensures the configured `CHAT_MODEL` has an active, private
+administrator-owned workspace record. It does not provision the embedding model and does not
+weaken `BYPASS_ADMIN_ACCESS_CONTROL=False`. The selected
+`qwen3:4b-instruct-2507-q4_K_M` artifact supports only non-thinking output, avoiding the reasoning
+latency and visible trace produced by the earlier generic `qwen3:4b` alias. The managed record
+retains `think=false` as defense in depth and sets `max_tokens=512` as a bounded local latency/cost
+default. The browser retains Open WebUI's normal streaming contract. The record also declares an
+explicit local RAG capability
+profile: file upload/context, citations, and status updates are enabled; vision, web search, image
+generation, code interpreter, terminal, built-in tools, and usage reporting are disabled. This
+avoids Open WebUI's permissive default-capability fallback and the large built-in-tool prompt it
+would otherwise inject into a small local model. The capability map is authoritative: unknown
+capability keys are removed rather than inherited.
+
+Provisioning also sets Open WebUI's default model to the configured `CHAT_MODEL`. When a model
+migration leaves an older native row bearing this project's management marker, the older row is
+soft-disabled after owner/privacy checks. Its Ollama blob is not deleted. A refreshed authenticated
+model-catalog readback must contain the selected model and exclude every retired row before
+startup reports success.
+
 Do not enter offline mode until both of these appear in the local Ollama model inventory:
 
-- `qwen3:4b`
+- `qwen3:4b-instruct-2507-q4_K_M`
 - `embeddinggemma`
+
+The older `qwen3:4b` Thinking-2507 artifact may remain in the same store during the rollback
+window. Its presence is not proof that the selected instruct default is ready.
 
 ### Native macOS Ollama mode
 
@@ -123,9 +173,20 @@ Signup remains disabled.
 If the login page appears before model pulls finish, wait for bootstrap to complete and check
 health rather than creating another account or deleting data.
 
+If startup reports a provisioning error after the containers become healthy, do not enable the
+admin access-control bypass. Confirm the `.env` administrator password still matches the Open
+WebUI account, then run `bin/local-llm provision-models` again. The command reconciles only an
+administrator-owned, private native-model record; it preserves unrelated metadata and parameters
+while enforcing the managed defaults. The privacy/RAG capability map is replaced as one exact
+allowlist, so unknown or future capability keys cannot remain enabled implicitly. Create/update
+success requires an exact GET readback of ID, administrator ownership, native/private shape,
+management marker, active state, parameters, and capabilities. Stale rows owned by this project
+are soft-disabled; unrelated, shared, or foreign-managed records are not changed. Review any
+rejected record explicitly in Workspace model settings before retrying.
+
 ## 6. Verify local chat
 
-1. Select `qwen3:4b`.
+1. Select `qwen3:4b-instruct-2507-q4_K_M`.
 2. Ask a harmless deterministic question.
 3. Confirm a response arrives.
 4. Confirm Ollama reports the local model tag and no `-cloud` tag.
@@ -156,13 +217,34 @@ Before isolation:
 3. Complete one live chat, embedding, and browser/citation run.
 4. Stop the normal stack cleanly.
 5. Run `make down`, then `make up-offline`.
-6. Confirm chat and the already indexed knowledge query still work.
-7. Confirm a deliberate container egress check fails.
+6. Run `make status-offline`; unlike the normal-mode status target, it resolves the offline
+   override and includes the fixed loopback relay.
+7. Run `make verify-offline`; it requires the verifier image built by the earlier online
+   `make verify`, prohibits pulls/builds, and writes `artifacts/runtime-verification-offline.json`.
+8. Confirm chat and the already indexed knowledge query still work.
+9. Confirm the deliberate public-IP checks fail from both Open WebUI and the loopback relay.
+   `make verify-offline` performs both. For manual diagnosis, each command below must return a
+   non-zero status rather than an HTTP response:
+
+```bash
+docker compose -f compose.yaml -f compose.offline.yaml --profile container-ollama \
+  exec -T open-webui curl -sS --output /dev/null --connect-timeout 3 --max-time 5 \
+  http://1.1.1.1/cdn-cgi/trace
+
+docker compose -f compose.yaml -f compose.offline.yaml --profile container-ollama \
+  exec -T offline-loopback-gateway curl -sS --output /dev/null --connect-timeout 3 --max-time 5 \
+  http://1.1.1.1/cdn-cgi/trace
+```
 
 Application offline flags are supporting evidence; the internal network override is the stronger
-container boundary. The offline target also uses Compose's `--pull never`, so a missing image
-fails instead of reaching a registry. Native Ollama and the host browser remain outside that
-boundary.
+application-container boundary. The relay's ingress bridge may retain a default route, so disabled
+masquerading is not accepted as a universal firewall/no-route proof; the separate relay probe is
+required. Both offline targets use Compose's `--pull never`; offline verification also
+uses `--no-build`, so a missing image fails instead of reaching a registry or build network.
+Native Ollama, the host browser, LAN reachability, and the container runtime remain outside that
+boundary. The failed probes prove only the tested app and relay public-IP paths, not the whole
+workstation. Use `make logs-offline` for bounded offline troubleshooting so relay events are not
+silently omitted.
 
 ## 9. Optional Continue.dev
 
@@ -182,6 +264,18 @@ passed restore validation is not accepted recovery evidence.
 
 ## Current host proof status
 
-As of 2026-07-17 on the authoring host, neither Docker nor Ollama is installed. The commands above
-are the acceptance sequence; live runtime and browser/citation layers are not claimed as passed on
-this host.
+As of 2026-07-17, the authoring host uses Colima VZ on `arm64` with 6 CPUs, 12 GiB memory, and an
+80 GiB disk. Docker Desktop's subscription terms were not accepted, Docker Desktop is stopped,
+and it is not part of this acceptance path. The final cached-offline topology gives Ollama, Open
+WebUI, and Chroma no direct host publication. The fixed relay alone publishes
+`127.0.0.1:11435` and `127.0.0.1:3000`; service-to-service traffic still uses the internal service
+names. The required `qwen3:4b-instruct-2507-q4_K_M` and `embeddinggemma` models are present in that
+container model store. The old `qwen3:4b` thinking artifact is retained only for rollback.
+
+Provisioning alone does not close the higher proof layers. Final local evidence now records a
+passing selected-model component verifier, real Open WebUI chat/RAG/citation/injection behavior,
+cached-offline continued retrieval and deletion, and deliberate public-IP denial for Open WebUI
+and the relay. Synthetic content was entered through **Add text content** because the Chrome
+automation extension blocked direct file-picker access; that specific import path remains not
+proven. The relay result is not a whole-workstation firewall claim. See
+[`2026-07-17-final-runtime-acceptance.md`](2026-07-17-final-runtime-acceptance.md).
