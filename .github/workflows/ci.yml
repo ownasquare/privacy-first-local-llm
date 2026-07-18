@@ -32,13 +32,13 @@ jobs:
         run: make sync
 
       - name: Create ephemeral local configuration
-        run: uv run local-llm init
+        run: make init
 
       - name: Run source checks
         run: make check
 
-      - name: Build package
-        run: uv build
+      - name: Build source distribution
+        run: uv build --sdist
 
       - name: Render supported Compose modes
         run: |

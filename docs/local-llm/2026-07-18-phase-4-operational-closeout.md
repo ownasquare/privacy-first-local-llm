@@ -160,7 +160,7 @@ Phase 4 touches the following product and operational contracts:
 | Retained backup and isolated rehearsal | Pass; 162-file extraction/hash readback, isolated restore, cleanup, detach, active recovery | Local encrypted generation with same-host Keychain custody; not total-host-loss proof |
 | Rollback review automation | Pass | Read-only dated review; cannot authorize deletion |
 | Wall power | `blocked_external_hardware` | Estimated energy only; no physical measurement |
-| Full source suite and five Compose resolutions | Pass; 277 tests, Ruff, format, privacy, package build, and five configurations | Source/configuration proof; live checks remain separate |
+| Full source suite and five Compose resolutions | Pass; 278 tests, Ruff, format, privacy, source-distribution build, and five configurations | Source/configuration proof; live checks remain separate |
 | Workbench product home | Pass; static contracts plus desktop/tablet/mobile and light/dark browser checks | Companion entry page only; Open WebUI owns chat, auth, and RAG |
 | Active cached-offline stack | Pass; four healthy services, model/user reconciliation, health, verifier, and two denied egress probes | Tested app and relay paths, not whole-workstation isolation |
 | Production/hosted deployment | Not applicable | Local-only project; no remote configured |
@@ -200,7 +200,8 @@ Phase 4 touches the following product and operational contracts:
 Phase 3 baseline before this work was local commit
 `871aad15d4fe1c7871b047a79202f0417cedc2e1`. Phase 4 source work is recorded across local commits
 `283bc29`, `3d9c84d`, `508e836`, `0f79cf7`, `3304b48`, `5aa71df`, `000cd18`, and `3e9e39a`.
-The public-readiness and product-home commits follow this record in the local history.
+The simplified product home is commit `1a6bf16`; the public-beta adoption package is commit
+`39742e0`.
 
 There is no configured Git remote for this project. No push, hosted deployment, production
 deployment, or cloud-provider validation is claimed.
@@ -213,8 +214,12 @@ deployment, or cloud-provider validation is claimed.
   zero mismatches, isolated application readback, cleanup, normal detach, and active recovery.
 - Accounts/models: idempotent private model reconciliation plus standard-user effective-catalog,
   role, and disabled call/STT/TTS readback.
-- Source/public contract: 277 tests, Ruff and format checks, strict privacy audit, Python source and
-  wheel build, working documentation links, public-path scrub, and all five Compose resolutions.
+- Source/public contract: 278 tests, Ruff and format checks, strict privacy audit, Python source and
+  source-distribution build, working documentation links, public-path scrub, and all five Compose
+  resolutions. A final audit then added an explicit Python 3.11 diagnostic and its regression test.
+- Clean-clone onboarding: commit `39742e0` passed locked dependency setup, configuration
+  generation, doctor/privacy checks, the 277-test source gate, a complete `make first-run` dry run,
+  and all five Compose resolutions without modifying tracked source or downloading duplicate models.
 - Rendered product home: two primary actions, compact progressive disclosure, accessible `(i)`
   tooltips, no horizontal overflow, and no captured console warnings/errors across the exercised
   desktop, tablet, mobile, light, and dark states.

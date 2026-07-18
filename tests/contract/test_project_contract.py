@@ -167,12 +167,13 @@ def test_readme_states_costs_and_proof_boundaries() -> None:
         assert phrase in readme
 
 
-def test_public_onboarding_and_package_metadata_are_coherent() -> None:
+def test_public_onboarding_and_source_distribution_metadata_are_coherent() -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     quickstart = (ROOT / "docs/local-llm/QUICKSTART.md").read_text(encoding="utf-8")
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
     project = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    releases = (ROOT / "docs/local-llm/RELEASES.md").read_text(encoding="utf-8")
 
     assert "make first-run" in readme
     assert "make first-run" in quickstart
@@ -180,8 +181,11 @@ def test_public_onboarding_and_package_metadata_are_coherent() -> None:
     assert "WEBUI_STANDARD_USER_EMAIL" in readme
     assert 'readme = "README.md"' in project
     assert 'license = "MIT"' in project
+    assert "[project.scripts]" not in project
     assert "run: make check" in ci
-    assert "run: uv build" in ci
+    assert "run: uv build --sdist" in ci
+    assert "not a standalone `pip` package" in readme
+    assert "Do not publish the generated wheel to PyPI" in releases
 
 
 def test_public_sources_do_not_expose_private_or_cross_project_identifiers() -> None:

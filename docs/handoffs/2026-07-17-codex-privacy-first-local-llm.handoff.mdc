@@ -151,9 +151,13 @@ are progressively disclosed in operator documentation rather than foregrounded i
 
 # 5. Testing, Validation & Quality Framework
 
-- Source gate: 277 tests passed; Ruff lint and format passed; strict privacy audit passed.
-- Package: source distribution and wheel for `0.1.0` built successfully.
+- Source gate: 278 tests passed; Ruff lint and format passed; strict privacy audit passed.
+- Distribution: the complete `0.1.0` source distribution built successfully; wheel/PyPI
+  publication is intentionally unsupported because the operator requires adjacent repository assets.
 - Compose: base, native-host, offline, NVIDIA, and AMD configurations all rendered.
+- Clean clone: commit `39742e0` passed locked dependency setup, init, doctor, strict privacy, the
+  277-test source gate, a complete first-run dry run, and all five Compose resolutions; the clone
+  remained free of tracked changes and was removed after validation.
 - Public contract: required files, links, onboarding, CI, package metadata, and path scrub passed.
 - Workbench: desktop, tablet, mobile, light, and dark browser checks passed with no horizontal
   overflow or captured console warnings/errors; tooltip click/Escape and disclosure flow passed.
@@ -213,7 +217,8 @@ are progressively disclosed in operator documentation rather than foregrounded i
 - `docs/local-llm/RELEASES.md`, `EXTENDING.md`, `CONTINUE.md`, `UNINSTALL.md` — adoption depth.
 - `docs/local-llm/2026-07-18-phase-4-operational-closeout.md` — completed Phase 4 evidence.
 - `artifacts/continue-egress.json` — ignored mode-`0600` bounded observation.
-- Implementation commits through `3e9e39a`; simplified workbench commit `1a6bf16`.
+- Implementation commits through `3e9e39a`; simplified workbench `1a6bf16`; public-beta adoption
+  package `39742e0`.
 
 # 10. Next Steps & Prioritized Backlog
 

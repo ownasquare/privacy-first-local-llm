@@ -137,6 +137,25 @@ def test_doctor_rejects_unsupported_compose_version(
     assert "Docker Compose >= 2.33.1 is required" in output
 
 
+def test_doctor_rejects_unsupported_python_version(
+    tmp_path: Path, capsys: object, monkeypatch: object
+) -> None:
+    write_example(tmp_path)
+    (tmp_path / "compose.yaml").write_text("services: {}\n", encoding="utf-8")
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "models.lock.yaml").write_text("schema_version: 1\n", encoding="utf-8")
+    monkeypatch.setattr(cli, "_current_python_version", lambda: (3, 10))
+    monkeypatch.setattr(cli.shutil, "which", lambda name: f"/runtime/{name}")
+    monkeypatch.setattr(cli, "_command_succeeds", lambda arguments, timeout=5: True)
+    monkeypatch.setattr(cli, "_read_compose_version", lambda docker: (5, 3, 1))
+
+    assert main(["--root", str(tmp_path), "doctor"]) == 2
+    output = capsys.readouterr().out
+    assert "Python 3.10 unsupported; require >= 3.11.0" in output
+    assert "Python >= 3.11.0 is required" in output
+    assert "[ok] Python 3.10" not in output
+
+
 def test_compose_version_reader_accepts_current_major(
     monkeypatch: object,
 ) -> None:

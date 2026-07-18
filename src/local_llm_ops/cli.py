@@ -37,6 +37,7 @@ from local_llm_ops.webui import (
 )
 
 MINIMUM_COMPOSE_VERSION = (2, 33, 1)
+MINIMUM_PYTHON_VERSION = (3, 11)
 WORKBENCH_PATH = "/static/workbench/index.html"
 
 
@@ -183,10 +184,21 @@ def _version_text(version: tuple[int, int, int]) -> str:
     return ".".join(str(value) for value in version)
 
 
+def _current_python_version() -> tuple[int, int]:
+    return sys.version_info.major, sys.version_info.minor
+
+
 def _doctor(root: Path) -> int:
     defects: list[str] = []
     runtime_issues: list[str] = []
-    print(f"[ok] Python {sys.version_info.major}.{sys.version_info.minor}")
+    python_version = _current_python_version()
+    minimum_python_text = _version_text((*MINIMUM_PYTHON_VERSION, 0))
+    python_text = ".".join(str(value) for value in python_version)
+    if python_version < MINIMUM_PYTHON_VERSION:
+        print(f"[runtime] Python {python_text} unsupported; require >= {minimum_python_text}")
+        runtime_issues.append(f"Python >= {minimum_python_text} is required")
+    else:
+        print(f"[ok] Python {python_text}")
 
     for name in (".env.example", "compose.yaml", "config/models.lock.yaml"):
         if (root / name).is_file():

@@ -27,10 +27,15 @@ They do not include `.env`, local data, backups, runtime artifacts, container im
 or model weights. If a future release bundles a third-party artifact, its exact license, notices,
 digest, and redistribution terms must be reviewed first.
 
+Distribute this application as a GitHub source checkout, GitHub source archive, or the generated
+source distribution. The operator command expects the adjacent Compose, configuration, UI, and
+documentation files. Do not publish the generated wheel to PyPI or describe `pip install` as a
+supported installation path unless those repository assets become a tested installed resource.
+
 ## Required release checks
 
 1. Confirm the version, changelog, pinned images, and model inventory.
-2. Run `make check` and build the Python package.
+2. Run `make check` and build the source distribution with `uv build --sdist`.
 3. Render the base, host-Ollama, offline, NVIDIA, and AMD Compose configurations.
 4. Complete portable runtime health and component verification.
 5. Complete the real chat and document/citation browser workflow.

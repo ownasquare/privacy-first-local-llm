@@ -20,6 +20,7 @@ Notable project changes are recorded here. This project follows
 - Optional local Continue configuration and bounded traffic observation.
 - Public adoption, contribution, support, release, removal, and third-party notice guides.
 - GitHub issue and pull-request templates plus source-check continuous integration.
+- Explicit Python and Compose minimum-version diagnostics plus a source-only release boundary.
 
 ### Security
 

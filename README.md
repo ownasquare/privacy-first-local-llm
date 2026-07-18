@@ -35,6 +35,8 @@ details in the everyday interface.
 Docker Desktop and Colima are both compatible on macOS. Linux users can start with the portable
 CPU mode, then opt into the NVIDIA or AMD override after the baseline works. Use GitHub's
 **Code → Clone** or **Download ZIP**, enter the project directory, and run the commands below.
+This is a source-distributed application, not a standalone `pip` package; keep the repository files
+together and use its maintained commands.
 
 ## First run
 
