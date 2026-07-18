@@ -23,9 +23,9 @@ from local_llm_ops.config import ConfigError, get_int, get_text, load_project_va
 from local_llm_ops.continue_egress import (
     ContinueEgressError,
     continue_egress_artifact_path,
-    observe_continue_egress,
     write_continue_egress_artifact,
 )
+from local_llm_ops.continue_egress_macos import observe_continue_egress
 from local_llm_ops.cost import calculate_costs
 from local_llm_ops.health import check_services
 from local_llm_ops.privacy import audit_project
