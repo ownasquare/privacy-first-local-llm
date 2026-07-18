@@ -624,11 +624,14 @@ def _retire_stale_record(
         record.meta.get("managed_by") != MANAGED_BY
         or record.user_id != session.user_id
         or record.base_model_id is not None
-        or not _has_exact_managed_access(record.access_grants)
+        or (
+            bool(record.access_grants)
+            and not _has_exact_managed_access(record.access_grants)
+        )
     ):
         raise WebUIProvisionError(
             "Stale project-managed Open WebUI model is not an administrator-owned "
-            "authenticated-read record"
+            "compatible-access record"
         )
     if record.is_active:
         _request_json(
@@ -645,7 +648,7 @@ def _retire_stale_record(
                 "name": record.name,
                 "meta": dict(record.meta),
                 "params": dict(record.params),
-                "access_grants": _managed_access_grants(),
+                "access_grants": [],
                 "is_active": False,
             },
         )
@@ -664,7 +667,7 @@ def _retire_stale_record(
         or readback.user_id != session.user_id
         or readback.base_model_id is not None
         or readback.meta.get("managed_by") != MANAGED_BY
-        or not _has_exact_managed_access(readback.access_grants)
+        or readback.access_grants != []
         or readback.is_active is not False
     ):
         raise WebUIProvisionError(

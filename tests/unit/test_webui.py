@@ -650,7 +650,7 @@ def test_provision_retires_stale_managed_row_and_sets_current_default() -> None:
             "capabilities": EXPECTED_CAPABILITIES,
         },
         "params": {"think": False, "max_tokens": 512},
-        "access_grants": EXPECTED_MODEL_ACCESS_GRANTS,
+        "access_grants": [],
         "is_active": True,
     }
     unrelated_record = {
@@ -695,7 +695,7 @@ def test_provision_retires_stale_managed_row_and_sets_current_default() -> None:
     stale_payload = request_json(opener.requests[4])
     assert isinstance(stale_payload, dict)
     assert stale_payload["id"] == "qwen3:4b"
-    assert stale_payload["access_grants"] == EXPECTED_MODEL_ACCESS_GRANTS
+    assert stale_payload["access_grants"] == []
     assert stale_payload["is_active"] is False
     assert opener.requests[5].full_url.endswith("/api/v1/models/model?id=qwen3%3A4b")
     assert opener.requests[6].full_url.endswith("/api/v1/configs/models")
@@ -705,6 +705,37 @@ def test_provision_retires_stale_managed_row_and_sets_current_default() -> None:
     assert defaults_payload["DEFAULT_MODELS"] == current_id
     assert opener.requests[8].full_url.endswith("/api/v1/configs/models")
     assert opener.requests[9].full_url.endswith("/api/models?refresh=true")
+
+
+def test_stale_retirement_rejects_unmanaged_access_grants() -> None:
+    record = webui._ModelRecord(
+        id="qwen3:4b",
+        user_id="admin-id",
+        base_model_id=None,
+        name="qwen3:4b",
+        meta={"managed_by": "privacy-first-local-llm"},
+        params={"think": False, "max_tokens": 512},
+        access_grants=[
+            {
+                "principal_type": "user",
+                "principal_id": "*",
+                "permission": "write",
+            }
+        ],
+        is_active=True,
+    )
+    opener = FakeOpener([])
+
+    with pytest.raises(WebUIProvisionError, match="compatible-access"):
+        webui._retire_stale_record(
+            "http://127.0.0.1:3000",
+            session=webui._Session(token="private-token", user_id="admin-id"),
+            record=record,
+            opener=opener,
+            timeout=10,
+        )
+
+    assert opener.requests == []
 
 
 def test_effective_catalog_rejects_a_retired_model_that_still_surfaces() -> None:
