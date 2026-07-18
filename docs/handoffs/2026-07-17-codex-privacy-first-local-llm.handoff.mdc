@@ -99,7 +99,9 @@ are progressively disclosed in operator documentation rather than foregrounded i
   Chroma is its only vector store; the companion workbench is static same-origin UI only.
 - Public source: `https://github.com/ownasquare/privacy-first-local-llm`, with `main` as the default
   branch, Private Vulnerability Reporting enabled, hosted Source checks green, and public release
-  `v0.1.0` pointing to canonical-metadata commit `94c8b93`.
+  `v0.1.0` pointing to canonical-metadata commit `94c8b93`. Branch protection requires the `check`
+  context for non-admin updates, linear history, and resolved conversations; force pushes and
+  deletion are disabled while owner recovery access remains available.
 
 # 3. Critical Decisions & Reasoning History
 

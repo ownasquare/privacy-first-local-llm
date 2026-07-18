@@ -208,8 +208,11 @@ The public source repository is `https://github.com/ownasquare/privacy-first-loc
 commit `674ab4c` and canonical-metadata commit `94c8b93` were pushed to default branch `main`;
 GitHub Source checks runs `29664176816` and `29664233567` passed. Issues and curated topics are
 enabled, wiki/projects are disabled, and Private Vulnerability Reporting readback is enabled.
-Annotated tag and GitHub release `v0.1.0` point to `94c8b93`. This is public source/CI proof, not a
-hosted application, production deployment, or cloud-provider validation claim.
+Default-branch protection requires the hosted `check` context for non-admin updates, requires
+linear history and resolved review conversations, and denies force pushes and branch deletion
+while retaining owner recovery access. Annotated tag and GitHub release `v0.1.0` point to
+`94c8b93`. This is public source/CI proof, not a hosted application, production deployment, or
+cloud-provider validation claim.
 
 ## Final completion evidence
 
