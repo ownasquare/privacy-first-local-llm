@@ -1,0 +1,232 @@
+name: ${COMPOSE_PROJECT_NAME:-privacy-first-local-llm}
+
+x-service-defaults: &service-defaults
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  ollama:
+    <<: *service-defaults
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.32.1}
+    profiles:
+      - container-ollama
+      - bootstrap
+      - verify
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-8192}
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-5m}
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_QUEUE: ${OLLAMA_MAX_QUEUE:-32}
+      OLLAMA_FLASH_ATTENTION: "1"
+      OLLAMA_KV_CACHE_TYPE: q8_0
+    ports:
+      - ${BIND_ADDRESS:-127.0.0.1}:${OLLAMA_PORT:-11434}:11434
+    volumes:
+      - ./data/ollama:/root/.ollama
+    networks:
+      - model-runtime
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: ${OLLAMA_MEMORY_LIMIT:-24G}
+
+  pull-chat-model:
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.32.1}
+    profiles:
+      - bootstrap
+    restart: "no"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    entrypoint: ["ollama"]
+    command: ["pull", "${CHAT_MODEL:-qwen3:4b}"]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    depends_on:
+      ollama:
+        condition: service_healthy
+    networks:
+      - model-runtime
+
+  pull-embedding-model:
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.32.1}
+    profiles:
+      - bootstrap
+    restart: "no"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    entrypoint: ["ollama"]
+    command: ["pull", "${EMBEDDING_MODEL:-embeddinggemma}"]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    depends_on:
+      ollama:
+        condition: service_healthy
+    networks:
+      - model-runtime
+
+  chroma:
+    <<: *service-defaults
+    image: ${CHROMA_IMAGE:-chromadb/chroma:1.5.9}
+    environment:
+      CHROMA_PERSIST_PATH: /data
+      CHROMA_ALLOW_RESET: "false"
+      CHROMA_LISTEN_ADDRESS: 0.0.0.0
+      CHROMA_PORT: "8000"
+      CHROMA_SQLITEDB__MIGRATION_MODE: apply
+      CHROMA_SQLITEDB__HASH_TYPE: sha256
+    volumes:
+      - ./data/chroma:/data
+    networks:
+      - rag-private
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/v2/heartbeat"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: ${CHROMA_MEMORY_LIMIT:-3G}
+
+  open-webui:
+    <<: *service-defaults
+    image: ${OPEN_WEBUI_IMAGE:-ghcr.io/open-webui/open-webui:v0.10.2}
+    environment:
+      ENV: prod
+      DATA_DIR: /app/backend/data
+      UVICORN_WORKERS: "1"
+      WEBUI_NAME: Private LLM Workbench
+      WEBUI_URL: http://localhost:${WEBUI_PORT:-3000}
+      WEBUI_AUTH: "True"
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?Run bin/local-llm init first}
+      WEBUI_ADMIN_EMAIL: ${WEBUI_ADMIN_EMAIL:-admin@local.invalid}
+      WEBUI_ADMIN_PASSWORD: ${WEBUI_ADMIN_PASSWORD:?Run bin/local-llm init first}
+      ENABLE_SIGNUP: "False"
+      ENABLE_LOGIN_FORM: "True"
+      ENABLE_PERSISTENT_CONFIG: "False"
+      WEBUI_SESSION_COOKIE_SAME_SITE: strict
+      CORS_ALLOW_ORIGIN: http://localhost:${WEBUI_PORT:-3000};http://127.0.0.1:${WEBUI_PORT:-3000}
+      ENABLE_OLLAMA_API: "True"
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_BASE_URLS: http://ollama:11434
+      ENABLE_OPENAI_API: "False"
+      ENABLE_OPENAI_API_PASSTHROUGH: "False"
+      ENABLE_DIRECT_CONNECTIONS: "False"
+      ENABLE_WEB_SEARCH: "False"
+      ENABLE_RAG_LOCAL_WEB_FETCH: "False"
+      ENABLE_GOOGLE_DRIVE_INTEGRATION: "False"
+      ENABLE_USER_WEBHOOKS: "False"
+      ENABLE_COMMUNITY_SHARING: "False"
+      ENABLE_EVALUATION_ARENA_MODELS: "False"
+      ENABLE_ADMIN_CHAT_ACCESS: "False"
+      ENABLE_ADMIN_EXPORT: "False"
+      BYPASS_ADMIN_ACCESS_CONTROL: "False"
+      ENABLE_OTEL: "False"
+      AUDIT_LOG_LEVEL: NONE
+      OFFLINE_MODE: "True"
+      HF_HUB_OFFLINE: "1"
+      ENABLE_VERSION_UPDATE_CHECK: "False"
+      SAFE_MODE: "True"
+      VECTOR_DB: chroma
+      CHROMA_HTTP_HOST: chroma
+      CHROMA_HTTP_PORT: "8000"
+      CHROMA_HTTP_SSL: "False"
+      CHROMA_TENANT: default_tenant
+      CHROMA_DATABASE: default_database
+      RAG_EMBEDDING_ENGINE: ollama
+      RAG_EMBEDDING_MODEL: ${EMBEDDING_MODEL:-embeddinggemma}
+      RAG_OLLAMA_BASE_URL: http://ollama:11434
+      RAG_TOP_K: "4"
+      ENABLE_RAG_HYBRID_SEARCH: "True"
+      RAG_HYBRID_BM25_WEIGHT: "0.5"
+      RAG_TEXT_SPLITTER: token
+      CHUNK_SIZE: "1000"
+      CHUNK_OVERLAP: "100"
+      ENABLE_ASYNC_EMBEDDING: "True"
+      RAG_EMBEDDING_BATCH_SIZE: "4"
+      RAG_EMBEDDING_CONCURRENT_REQUESTS: "1"
+      RAG_EMBEDDING_TIMEOUT: "120"
+    ports:
+      - ${BIND_ADDRESS:-127.0.0.1}:${WEBUI_PORT:-3000}:8080
+    volumes:
+      - ./data/open-webui:/app/backend/data
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    networks:
+      - model-runtime
+      - rag-private
+    depends_on:
+      chroma:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 24
+      start_period: 45s
+    deploy:
+      resources:
+        limits:
+          memory: ${OPEN_WEBUI_MEMORY_LIMIT:-5G}
+
+  verifier:
+    build:
+      context: .
+      dockerfile: tests/runtime/Dockerfile
+    profiles:
+      - verify
+    restart: "no"
+    user: ${LOCAL_UID:-1000}:${LOCAL_GID:-1000}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      CHROMA_HOST: chroma
+      CHROMA_PORT: "8000"
+      OPEN_WEBUI_URL: http://open-webui:8080
+      CHAT_MODEL: ${CHAT_MODEL:-qwen3:4b}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-embeddinggemma}
+      ARTIFACT_PATH: /artifacts/runtime-verification.json
+    volumes:
+      - ./artifacts:/artifacts
+    depends_on:
+      ollama:
+        condition: service_healthy
+      chroma:
+        condition: service_healthy
+      open-webui:
+        condition: service_healthy
+    networks:
+      - model-runtime
+      - rag-private
+
+networks:
+  model-runtime:
+    driver: bridge
+  rag-private:
+    driver: bridge
+    internal: true

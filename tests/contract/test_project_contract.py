@@ -1,0 +1,120 @@
+from __future__ import annotations
+
+import re
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_required_project_surfaces_exist() -> None:
+    required = (
+        "README.md",
+        "SECURITY.md",
+        "AGENTS.md",
+        ".env.example",
+        "compose.yaml",
+        "compose.offline.yaml",
+        "Makefile",
+        "bin/local-llm",
+        ".continue/config.yaml.example",
+        "docs/local-llm/ARCHITECTURE.md",
+        "docs/local-llm/QUICKSTART.md",
+        "docs/local-llm/PRIVACY-THREAT-MODEL.md",
+        "docs/local-llm/COST-PRIVACY.md",
+        "docs/local-llm/RAG-DESIGN.md",
+        "docs/local-llm/OPERATIONS.md",
+        "docs/local-llm/BACKUP-RESTORE.md",
+        "docs/local-llm/TESTING.md",
+        "docs/local-llm/TROUBLESHOOTING.md",
+        "docs/local-llm/MODEL-INVENTORY.md",
+    )
+    missing = [name for name in required if not (ROOT / name).is_file()]
+    assert not missing, f"Missing required files: {missing}"
+
+
+def test_generated_secrets_are_excluded_from_git() -> None:
+    ignore_lines = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert ".env" in ignore_lines
+    example = (ROOT / ".env.example").read_text(encoding="utf-8")
+    assert "WEBUI_SECRET_KEY=GENERATE_WEBUI_SECRET" in example
+    assert "WEBUI_ADMIN_PASSWORD=GENERATE_ADMIN_PASSWORD" in example
+
+
+def test_sensitive_runtime_inputs_are_ignored(tmp_path: Path) -> None:
+    (tmp_path / ".gitignore").write_text(
+        (ROOT / ".gitignore").read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    sensitive = (
+        ".env",
+        "knowledge/inbox/private.pdf",
+        "state/runtime.json",
+        "state/manifests/runtime.json",
+    )
+    retained = ("knowledge/inbox/.gitkeep", "state/manifests/.gitkeep")
+    for name in (*sensitive, *retained):
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+
+    subprocess.run(["git", "init", "--quiet", str(tmp_path)], check=True)
+    for name in sensitive:
+        result = subprocess.run(
+            ["git", "-C", str(tmp_path), "check-ignore", "--quiet", "--no-index", name],
+            check=False,
+        )
+        assert result.returncode == 0, f"Expected Git to ignore {name}"
+    for name in retained:
+        result = subprocess.run(
+            ["git", "-C", str(tmp_path), "check-ignore", "--quiet", "--no-index", name],
+            check=False,
+        )
+        assert result.returncode == 1, f"Expected Git to retain {name}"
+
+    dockerignore = (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
+    assert "knowledge/inbox" in dockerignore
+    assert "state" in dockerignore
+
+
+def test_continue_configuration_has_no_remote_provider_or_key() -> None:
+    config = (ROOT / ".continue/config.yaml.example").read_text(encoding="utf-8")
+    assert config.count("provider: ollama") == 3
+    assert config.count("http://127.0.0.1:11434") == 3
+    assert "apiKey" not in config
+    assert "https://" not in config
+    assert "rerank" not in config
+
+
+def test_readme_states_costs_and_proof_boundaries() -> None:
+    readme = (ROOT / "README.md").read_text(encoding="utf-8").lower()
+    for phrase in (
+        "electricity",
+        "hardware",
+        "initial download",
+        "source-level",
+        "live runtime",
+        "browser",
+    ):
+        assert phrase in readme
+
+
+def test_documentation_links_resolve_locally() -> None:
+    documents = [ROOT / "README.md", *sorted((ROOT / "docs/local-llm").rglob("*.md"))]
+    failures: list[str] = []
+    for document in documents:
+        text = document.read_text(encoding="utf-8")
+        for raw_target in re.findall(r"\[[^]]+\]\(([^)]+)\)", text):
+            target = raw_target.split("#", 1)[0]
+            if not target or "://" in target or target.startswith("mailto:"):
+                continue
+            resolved = (document.parent / target).resolve()
+            if not resolved.exists():
+                failures.append(f"{document.relative_to(ROOT)} -> {raw_target}")
+    assert not failures, "Broken local links: " + ", ".join(failures)
+
+
+def test_runtime_files_do_not_claim_unrun_live_success() -> None:
+    completion_docs = list((ROOT / "docs/local-llm").glob("*completion*.md"))
+    for document in completion_docs:
+        text = document.read_text(encoding="utf-8").lower()
+        assert "docker unavailable" in text or "live runtime: not run" in text

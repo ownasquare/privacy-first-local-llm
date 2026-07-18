@@ -1,0 +1,278 @@
+import builtins
+from pathlib import Path
+from textwrap import dedent
+
+import pytest
+
+from local_llm_ops.privacy import (
+    WEBUI_FALSE_POLICY,
+    WEBUI_TRUE_POLICY,
+    audit_compose,
+    audit_network_isolation,
+    audit_project,
+    audit_values,
+    load_compose,
+)
+
+EXPECTED_FALSE_FLAGS = {
+    "BYPASS_ADMIN_ACCESS_CONTROL",
+    "ENABLE_ADMIN_CHAT_ACCESS",
+    "ENABLE_ADMIN_EXPORT",
+    "ENABLE_COMMUNITY_SHARING",
+    "ENABLE_DIRECT_CONNECTIONS",
+    "ENABLE_EVALUATION_ARENA_MODELS",
+    "ENABLE_GOOGLE_DRIVE_INTEGRATION",
+    "ENABLE_OPENAI_API",
+    "ENABLE_OPENAI_API_PASSTHROUGH",
+    "ENABLE_OTEL",
+    "ENABLE_PERSISTENT_CONFIG",
+    "ENABLE_RAG_LOCAL_WEB_FETCH",
+    "ENABLE_SIGNUP",
+    "ENABLE_USER_WEBHOOKS",
+    "ENABLE_VERSION_UPDATE_CHECK",
+    "ENABLE_WEB_SEARCH",
+}
+EXPECTED_TRUE_FLAGS = {
+    "ENABLE_LOGIN_FORM",
+    "ENABLE_OLLAMA_API",
+    "HF_HUB_OFFLINE",
+    "OFFLINE_MODE",
+    "SAFE_MODE",
+    "WEBUI_AUTH",
+}
+
+
+def clean_compose() -> dict[str, object]:
+    return {
+        "services": {
+            "ollama": {
+                "environment": {"OLLAMA_NO_CLOUD": "1"},
+                "ports": ["127.0.0.1:11434:11434"],
+                "networks": ["model-runtime"],
+            },
+            "chroma": {
+                "environment": {
+                    "CHROMA_ALLOW_RESET": "FALSE",
+                    "CHROMA_LISTEN_ADDRESS": "0.0.0.0",
+                    "CHROMA_PERSIST_PATH": "/data",
+                    "CHROMA_PORT": "8000",
+                },
+                "networks": ["rag-private"],
+            },
+            "open-webui": {
+                "environment": {
+                    "WEBUI_AUTH": "True",
+                    "ENABLE_SIGNUP": "False",
+                    "ENABLE_LOGIN_FORM": "True",
+                    "ENABLE_PERSISTENT_CONFIG": "False",
+                    "ENABLE_OLLAMA_API": "True",
+                    "ENABLE_OPENAI_API": "False",
+                    "ENABLE_OPENAI_API_PASSTHROUGH": "False",
+                    "ENABLE_DIRECT_CONNECTIONS": "False",
+                    "ENABLE_WEB_SEARCH": "False",
+                    "ENABLE_RAG_LOCAL_WEB_FETCH": "False",
+                    "ENABLE_GOOGLE_DRIVE_INTEGRATION": "False",
+                    "ENABLE_USER_WEBHOOKS": "False",
+                    "ENABLE_COMMUNITY_SHARING": "False",
+                    "ENABLE_EVALUATION_ARENA_MODELS": "False",
+                    "ENABLE_ADMIN_CHAT_ACCESS": "False",
+                    "ENABLE_ADMIN_EXPORT": "False",
+                    "BYPASS_ADMIN_ACCESS_CONTROL": "False",
+                    "ENABLE_OTEL": "False",
+                    "OFFLINE_MODE": "True",
+                    "HF_HUB_OFFLINE": "1",
+                    "ENABLE_VERSION_UPDATE_CHECK": "False",
+                    "SAFE_MODE": "True",
+                },
+                "ports": ["127.0.0.1:3000:8080"],
+                "networks": ["model-runtime", "rag-private"],
+            },
+        },
+        "networks": {
+            "model-runtime": {"driver": "bridge"},
+            "rag-private": {"driver": "bridge", "internal": True},
+        },
+    }
+
+
+def test_privacy_policy_rejects_public_bind() -> None:
+    findings = audit_values(
+        {
+            "BIND_ADDRESS": "0.0.0.0",
+            "CHAT_MODEL": "qwen3:4b",
+            "EMBEDDING_MODEL": "embeddinggemma",
+        }
+    )
+
+    assert any(item.code == "public-bind" and item.level == "error" for item in findings)
+
+
+def test_privacy_policy_rejects_cloud_model_tags() -> None:
+    findings = audit_values(
+        {
+            "BIND_ADDRESS": "127.0.0.1",
+            "CHAT_MODEL": "qwen3:4b-cloud",
+            "EMBEDDING_MODEL": "embeddinggemma",
+        }
+    )
+
+    assert any(item.code == "cloud-model" for item in findings)
+
+
+def test_privacy_policy_rejects_generation_markers() -> None:
+    findings = audit_values(
+        {
+            "BIND_ADDRESS": "127.0.0.1",
+            "CHAT_MODEL": "qwen3:4b",
+            "EMBEDDING_MODEL": "embeddinggemma",
+            "WEBUI_SECRET_KEY": "GENERATE_WEBUI_SECRET",
+        }
+    )
+
+    assert any(item.code == "generation-marker" for item in findings)
+
+
+def test_compose_policy_accepts_internal_chroma_v1_configuration() -> None:
+    assert audit_compose(clean_compose()) == []
+
+
+def test_open_webui_fail_closed_policy_covers_the_complete_compose_set() -> None:
+    assert {key for key, _code in WEBUI_FALSE_POLICY} == EXPECTED_FALSE_FLAGS
+    assert {key for key, _code in WEBUI_TRUE_POLICY} == EXPECTED_TRUE_FLAGS
+
+
+@pytest.mark.parametrize(
+    ("key", "unsafe_value"),
+    [
+        *((key, "True") for key in sorted(EXPECTED_FALSE_FLAGS)),
+        *((key, "False") for key in sorted(EXPECTED_TRUE_FLAGS)),
+    ],
+)
+def test_compose_policy_rejects_each_unsafe_open_webui_flag(key: str, unsafe_value: str) -> None:
+    compose = clean_compose()
+    compose["services"]["open-webui"]["environment"][key] = unsafe_value
+
+    findings = audit_compose(compose)
+
+    assert any(key in finding.message for finding in findings)
+
+
+def test_compose_policy_requires_explicit_auth_setting() -> None:
+    compose = clean_compose()
+    del compose["services"]["open-webui"]["environment"]["WEBUI_AUTH"]
+
+    assert any(finding.code == "webui-auth-disabled" for finding in audit_compose(compose))
+
+
+def test_compose_policy_rejects_chroma_exposure_and_legacy_auth() -> None:
+    compose = clean_compose()
+    chroma = compose["services"]["chroma"]
+    chroma["ports"] = ["8000:8000"]
+    chroma["environment"]["CHROMA_SERVER_AUTHN_PROVIDER"] = "legacy.Provider"
+
+    codes = {finding.code for finding in audit_compose(compose)}
+    assert "chroma-published" in codes
+    assert "legacy-chroma-auth" in codes
+
+
+def test_network_policy_requires_exact_chroma_membership() -> None:
+    compose = clean_compose()
+    compose["services"]["chroma"]["networks"].append("model-runtime")
+
+    findings = audit_network_isolation(compose, {"networks": {"model-runtime": {"internal": True}}})
+
+    assert any(finding.code == "chroma-network-membership" for finding in findings)
+
+
+def test_dependency_free_compose_parser_preserves_service_network_lists(
+    tmp_path: Path, monkeypatch: object
+) -> None:
+    source = tmp_path / "compose.yaml"
+    source.write_text(
+        dedent(
+            """
+            services:
+              ollama:
+                networks:
+                  - model-runtime
+              chroma:
+                networks:
+                  - rag-private
+              open-webui:
+                networks:
+                  - model-runtime
+                  - rag-private
+            networks:
+              model-runtime:
+                driver: bridge
+              rag-private:
+                driver: bridge
+                internal: true
+            """
+        ).lstrip(),
+        encoding="utf-8",
+    )
+    original_import = builtins.__import__
+
+    def import_without_yaml(
+        name: str,
+        globals: object = None,
+        locals: object = None,
+        fromlist: object = (),
+        level: int = 0,
+    ) -> object:
+        if name == "yaml":
+            raise ModuleNotFoundError("PyYAML deliberately unavailable")
+        return original_import(name, globals, locals, fromlist, level)
+
+    monkeypatch.setattr(builtins, "__import__", import_without_yaml)
+
+    parsed = load_compose(source)
+
+    assert parsed["services"]["chroma"]["networks"] == ["rag-private"]
+    assert parsed["services"]["open-webui"]["networks"] == [
+        "model-runtime",
+        "rag-private",
+    ]
+    assert (
+        audit_network_isolation(parsed, {"networks": {"model-runtime": {"internal": "true"}}}) == []
+    )
+
+
+def test_project_policy_checks_ignore_rule_without_treating_runtime_env_as_violation(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / ".env.example").write_text(
+        "BIND_ADDRESS=127.0.0.1\nCHAT_MODEL=qwen3:4b\nEMBEDDING_MODEL=embeddinggemma\n",
+        encoding="utf-8",
+    )
+    (tmp_path / ".env").write_text("PRIVATE_VALUE=runtime-only\n", encoding="utf-8")
+    (tmp_path / ".gitignore").write_text(".env\n", encoding="utf-8")
+
+    assert (
+        audit_project(
+            tmp_path,
+            compose_data=clean_compose(),
+            offline_compose_data={"networks": {"model-runtime": {"internal": True}}},
+        )
+        == []
+    )
+
+
+def test_project_policy_rejects_runtime_generation_marker(tmp_path: Path) -> None:
+    (tmp_path / ".env.example").write_text(
+        "BIND_ADDRESS=127.0.0.1\nCHAT_MODEL=qwen3:4b\nEMBEDDING_MODEL=embeddinggemma\n",
+        encoding="utf-8",
+    )
+    (tmp_path / ".env").write_text(
+        "WEBUI_ADMIN_PASSWORD=GENERATE_ADMIN_PASSWORD\n", encoding="utf-8"
+    )
+    (tmp_path / ".gitignore").write_text(".env\n", encoding="utf-8")
+
+    findings = audit_project(
+        tmp_path,
+        compose_data=clean_compose(),
+        offline_compose_data={"networks": {"model-runtime": {"internal": True}}},
+    )
+
+    assert any(finding.code == "generation-marker" for finding in findings)

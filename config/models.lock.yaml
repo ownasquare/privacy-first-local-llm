@@ -1,0 +1,40 @@
+schema_version: 1
+reviewed_on: 2026-07-17
+
+containers:
+  ollama:
+    image: ollama/ollama:0.32.1
+    digest: null
+    digest_status: image_not_downloaded_on_this_host
+  open_webui:
+    image: ghcr.io/open-webui/open-webui:v0.10.2
+    digest: null
+    digest_status: image_not_downloaded_on_this_host
+    bundled_chromadb_client: 1.5.9
+  chroma:
+    image: chromadb/chroma:1.5.9
+    digest: null
+    digest_status: image_not_downloaded_on_this_host
+
+models:
+  chat:
+    tag: qwen3:4b
+    registry_size_gb: 2.5
+    content_digest: null
+    digest_status: model_not_downloaded_on_this_host
+    roles:
+      - chat
+      - edit
+  embedding:
+    tag: embeddinggemma
+    registry_size_gb: 0.622
+    content_digest: null
+    digest_status: model_not_downloaded_on_this_host
+    roles:
+      - retrieval_embedding
+
+drift_policy:
+  mutable_tags_allowed_for_bootstrap: true
+  record_local_digest_after_pull: true
+  embedding_change_requires_full_reindex: true
+

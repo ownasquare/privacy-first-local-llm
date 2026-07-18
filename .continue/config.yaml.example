@@ -1,0 +1,28 @@
+name: Privacy-First Local Ollama
+version: 1.0.0
+schema: v1
+
+models:
+  - name: Local Qwen Chat
+    provider: ollama
+    model: qwen3:4b
+    apiBase: http://127.0.0.1:11434
+    roles:
+      - chat
+      - edit
+      - apply
+
+  - name: Local Coder Autocomplete
+    provider: ollama
+    model: qwen2.5-coder:1.5b-base
+    apiBase: http://127.0.0.1:11434
+    roles:
+      - autocomplete
+
+  - name: Local Embeddings
+    provider: ollama
+    model: embeddinggemma
+    apiBase: http://127.0.0.1:11434
+    roles:
+      - embed
+

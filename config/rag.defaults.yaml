@@ -1,0 +1,21 @@
+schema_version: 1
+owner: open_webui_native_rag
+vector_store: chroma_http
+embedding_engine: ollama
+embedding_model: embeddinggemma
+retrieval:
+  top_k: 4
+  hybrid_search: true
+  bm25_weight: 0.5
+chunking:
+  splitter: token
+  chunk_size: 1000
+  chunk_overlap: 100
+embedding_execution:
+  asynchronous: true
+  batch_size: 4
+  max_concurrent_requests: 1
+reindex_policy:
+  embedding_model_change: required
+  existing_chat_file_reupload: required
+

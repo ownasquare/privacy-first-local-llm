@@ -1,0 +1,43 @@
+# Apple Silicon performance mode: Open WebUI and RAG use a native host Ollama.
+# Host-firewall proof is separate from the container-only offline guarantee.
+services:
+  open-webui:
+    environment:
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      OLLAMA_BASE_URLS: http://host.docker.internal:11434
+      RAG_OLLAMA_BASE_URL: http://host.docker.internal:11434
+    extra_hosts:
+      - host.docker.internal:host-gateway
+
+  verifier-host:
+    build:
+      context: .
+      dockerfile: tests/runtime/Dockerfile
+    profiles:
+      - verify-host
+    restart: "no"
+    user: ${LOCAL_UID:-1000}:${LOCAL_GID:-1000}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      OLLAMA_URL: http://host.docker.internal:11434
+      CHROMA_HOST: chroma
+      CHROMA_PORT: "8000"
+      OPEN_WEBUI_URL: http://open-webui:8080
+      CHAT_MODEL: ${CHAT_MODEL:-qwen3:4b}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-embeddinggemma}
+      ARTIFACT_PATH: /artifacts/runtime-verification-host.json
+    volumes:
+      - ./artifacts:/artifacts
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    depends_on:
+      chroma:
+        condition: service_healthy
+      open-webui:
+        condition: service_healthy
+    networks:
+      - model-runtime
+      - rag-private

@@ -1,0 +1,37 @@
+name: source-validation
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install locked development dependencies
+        run: uv sync --frozen --group dev
+      - name: Lint
+        run: uv run ruff check src tests
+      - name: Format check
+        run: uv run ruff format --check src tests
+      - name: Unit and contract tests
+        run: uv run pytest -q
+      - name: Initialize ephemeral local configuration
+        run: uv run local-llm init
+      - name: Static privacy audit
+        run: uv run local-llm privacy --strict
+      - name: Validate resolved Compose model
+        run: |
+          docker compose --profile container-ollama config --quiet
+          docker compose -f compose.yaml -f compose.offline.yaml --profile container-ollama config --quiet
+          docker compose -f compose.yaml -f compose.host-ollama.yaml --profile verify-host config --quiet
+          docker compose -f compose.yaml -f compose.nvidia.yaml --profile container-ollama config --quiet
+          docker compose -f compose.yaml -f compose.amd.yaml --profile container-ollama config --quiet

@@ -1,0 +1,150 @@
+# Cost and Privacy
+
+## Honest headline
+
+When every request uses a local Ollama model, there is no hosted per-token API charge. That is a
+billing boundary, not a zero-cost claim and not by itself a privacy proof.
+
+Local operation still consumes:
+
+- **Electricity:** active inference/embedding, model loading, idle services, cooling, and downloads.
+- **Hardware:** purchase price, depreciation/amortization, repairs, battery wear, and occupied
+  CPU/GPU/RAM capacity.
+- **Storage:** model blobs, container images, uploads, extracted content, vectors, chats, logs,
+  filesystem snapshots, and backup copies.
+- **Network:** initial image/model download, upgrades, and any normal-mode registry checks.
+- **Labor:** setup, evaluation, patching, monitoring, access review, deletion, backup testing, and
+  incident response.
+- **Performance tradeoffs:** latency, throughput, context limits, fan noise, thermals, and the
+  opportunity cost of using the workstation for inference.
+
+The privacy benefit is control over the ordinary data path. The operator also assumes the burden
+of securing, retaining, deleting, and recovering every local copy.
+
+## Cost model
+
+The local report separates observable/entered inputs instead of manufacturing a single savings
+number.
+
+### Electricity
+
+```text
+monthly kWh = active watts × monthly active hours / 1000
+electricity cost = monthly kWh × electricity rate per kWh
+```
+
+Measure **incremental wall power** where practical: compare the workstation's representative
+inference workload against its baseline, rather than assuming GPU thermal-design power equals
+actual consumption. Date the measurement and keep model, context, hardware, batch/concurrency, and
+workload constant when comparing runs.
+
+### Hardware amortization
+
+```text
+monthly hardware allocation = hardware purchase cost / (lifetime years × 12)
+```
+
+Set hardware cost to zero if the report should show marginal operating cost on already-owned
+equipment; document that choice. Amortization is an accounting assumption, not cash spent in the
+current month.
+
+### Hosted API comparison
+
+```text
+input comparison  = monthly input tokens  / 1,000,000 × input rate
+output comparison = monthly output tokens / 1,000,000 × output rate
+cloud equivalent  = input comparison + output comparison
+```
+
+All token volumes and rates are operator-supplied. Prices change, providers tokenize differently,
+cached/batch/tool/image charges vary, and local models may have different quality. Therefore this
+number is a scenario comparison—not a provider quote, forecast, break-even promise, or proof of
+savings.
+
+## Using the project report
+
+Review the cost command and its accepted overrides before use:
+
+```bash
+bin/local-llm cost --help
+```
+
+The baseline inputs live in `.env`:
+
+- `ACTIVE_WATTS`
+- `MONTHLY_ACTIVE_HOURS`
+- `ELECTRICITY_RATE_USD_PER_KWH`
+- `HARDWARE_COST_USD`
+- `HARDWARE_LIFETIME_YEARS`
+- `MONTHLY_INPUT_TOKENS`
+- `MONTHLY_OUTPUT_TOKENS`
+- `CLOUD_INPUT_USD_PER_MILLION`
+- `CLOUD_OUTPUT_USD_PER_MILLION`
+
+Keep zero when a value is unknown rather than inserting a flattering estimate. The tool validates
+non-negative values and uses decimal money calculations, but input quality remains the operator's
+responsibility.
+
+## Measurement worksheet
+
+Record a dated representative sample:
+
+| Input | Record |
+| --- | --- |
+| Host and accelerator | Model/CPU/GPU/RAM, power mode |
+| Chat model | Exact tag and observed digest |
+| Embedding model | Exact tag and observed digest |
+| Context and workload | Prompt/output size, RAG top-k, document batch |
+| Baseline watts | Workstation idle without stack |
+| Active watts | Wall measurement during representative workload |
+| Active hours/month | Measured or defensible forecast |
+| Electricity rate | Tax/fee-inclusive local rate and effective date |
+| Hardware allocation | Purchase price, included share, lifetime assumption |
+| Storage growth | Models + documents/vectors/chats + backups per month |
+| Operator time | Setup and recurring maintenance hours |
+
+Do not store sensitive prompts or document content in a cost artifact. Aggregate counts and timing
+are usually sufficient.
+
+## Privacy has costs and value
+
+Local-first operation can reduce disclosure to a hosted inference provider and remove a variable
+per-token bill. It can also support offline work, lower network latency, and give the operator
+direct retention control.
+
+It shifts risks locally:
+
+- a stolen or compromised laptop can expose the entire corpus;
+- local backups multiply sensitive copies;
+- embeddings and extracted text need the same protection as source documents;
+- the operator must patch parsers, UI, databases, containers, and model runtime;
+- endpoint security, disk encryption, access control, and secure deletion are now part of the
+  product cost;
+- initial downloads and normal-mode updates still contact upstream registries.
+
+Privacy should be evaluated as a risk/control decision, not monetized through an invented dollar
+value in the CLI.
+
+## Claim checklist
+
+Acceptable when supported:
+
+- “This run used a local Ollama model and incurred no hosted per-token API charge.”
+- “The container data path had no egress under the verified offline override.”
+- “Estimated electricity and amortization use the dated assumptions shown.”
+
+Not acceptable without more evidence:
+
+- “The system is free.”
+- “No data can ever leave the computer.”
+- “Local is always cheaper/faster/more private.”
+- “Offline mode covers native Ollama and every host process.”
+- “A cloud-equivalent estimate is realized savings.”
+
+## Related evidence
+
+- [Privacy threat model](PRIVACY-THREAT-MODEL.md)
+- [Operations](OPERATIONS.md)
+- [Model inventory](MODEL-INVENTORY.md)
+- [Ollama FAQ: local and cloud behavior](https://docs.ollama.com/faq)
+

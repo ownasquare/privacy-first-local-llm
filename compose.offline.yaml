@@ -1,0 +1,5 @@
+# Use only after all images and both local model tags have been downloaded.
+# This removes container egress while preserving loopback access to the UI/API.
+networks:
+  model-runtime:
+    internal: true
