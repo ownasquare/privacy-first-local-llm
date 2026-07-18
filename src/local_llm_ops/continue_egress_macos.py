@@ -3,14 +3,20 @@
 from __future__ import annotations
 
 import csv
+import os
 import re
+import subprocess
 from collections import Counter
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
+from functools import partial
+from pathlib import Path
 from typing import Protocol
 
 from local_llm_ops.continue_egress import (
+    _MINIMAL_ENVIRONMENT,
     DEFAULT_MAX_CSV_BYTES,
+    DEFAULT_MAX_PROCESS_BYTES,
     DEFAULT_SAMPLE_INTERVAL_SECONDS,
     ENDPOINT_BUCKETS,
     MAX_SAMPLES,
@@ -37,6 +43,10 @@ class NettopRunner(Protocol):
         window_seconds: float,
         max_output_bytes: int,
     ) -> str: ...
+
+
+class CwdRunner(Protocol):
+    def __call__(self, command: tuple[str, ...], **kwargs: object) -> object: ...
 
 
 def _validate_samples(samples: int) -> None:
@@ -68,6 +78,60 @@ def build_macos_nettop_command(
     for pid in sorted(unique):
         command.extend(("-p", str(pid)))
     return tuple(command)
+
+
+def discover_vscode_project_extension_hosts(
+    project_root: Path,
+    *,
+    bundle_discoverer: Callable[[], Sequence[BundleProcess]] = discover_vscode_bundle_processes,
+    cwd_runner: CwdRunner = subprocess.run,
+    timeout: float = 5.0,
+    max_output_bytes: int = DEFAULT_MAX_PROCESS_BYTES,
+) -> tuple[BundleProcess, ...]:
+    """Select only extension hosts whose current directory is the exact project."""
+
+    if timeout <= 0 or max_output_bytes <= 0:
+        raise ValueError("Project extension-host discovery limits must be positive")
+    project = Path(os.path.realpath(os.path.abspath(project_root)))
+    if not project.is_dir():
+        raise ValueError("Project root must be an existing directory")
+
+    selected: list[BundleProcess] = []
+    for process in bundle_discoverer():
+        if process.role != "extension_host":
+            continue
+        try:
+            completed = cwd_runner(
+                (
+                    "/usr/sbin/lsof",
+                    "-a",
+                    "-p",
+                    str(process.pid),
+                    "-d",
+                    "cwd",
+                    "-Fn",
+                ),
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=timeout,
+                env=dict(_MINIMAL_ENVIRONMENT),
+            )
+        except Exception:
+            raise ContinueEgressError("Project extension-host discovery failed") from None
+        output = getattr(completed, "stdout", None)
+        returncode = getattr(completed, "returncode", None)
+        if returncode != 0 or not isinstance(output, str):
+            continue
+        if len(output.encode("utf-8")) > max_output_bytes:
+            raise ContinueEgressError("Project extension-host discovery exceeded the safety limit")
+        current_directories = [line[1:] for line in output.splitlines() if line.startswith("n")]
+        if current_directories == [str(project)]:
+            selected.append(process)
+
+    if not selected:
+        raise ContinueEgressError("Project extension-host discovery found no exact match")
+    return tuple(sorted(selected))
 
 
 def _byte_delta(value: str) -> int:
@@ -128,8 +192,10 @@ def parse_macos_nettop_csv(
     )
 
     mutable = {bucket: [0, 0, 0] for bucket in ENDPOINT_BUCKETS}
-    sample_count = 0
-    previous_timestamp: str | None = None
+    # Current macOS prints the full header at the start of every sample. The
+    # per-row timestamps are capture times and can differ within one sample,
+    # so header frames are the only truthful sample counter.
+    sample_count = 1
     current_pid: int | None = None
     try:
         for row in rows:
@@ -137,15 +203,32 @@ def parse_macos_nettop_csv(
                 continue
             if len(row) != len(header):
                 raise ContinueEgressError("nettop CSV rows were malformed")
+            # Current macOS emits the CSV header again before every sample.
+            # Treat only an exact header repeat as framing; any near-match still
+            # fails closed below.
+            if row == header:
+                sample_count += 1
+                current_pid = None
+                continue
             timestamp = row[time_index].strip()
             if _SAMPLE_ROW.fullmatch(timestamp) is None:
                 raise ContinueEgressError("nettop CSV rows were malformed")
-            if timestamp != previous_timestamp:
-                sample_count += 1
-                current_pid = None
-                previous_timestamp = timestamp
 
             descriptor = row[descriptor_index].strip()
+            connection_match = _CONNECTION_ROW.fullmatch(descriptor)
+            if connection_match is not None:
+                bytes_in = _byte_delta(row[in_index])
+                bytes_out = _byte_delta(row[out_index])
+                if current_pid is None:
+                    raise ContinueEgressError("nettop CSV rows were malformed")
+                if bytes_in == 0 and bytes_out == 0:
+                    continue
+                bucket = _classify_connection(descriptor, row[interface_index])
+                mutable[bucket][0] += bytes_in
+                mutable[bucket][1] += bytes_out
+                mutable[bucket][2] += 1
+                continue
+
             process_match = _PROCESS_ROW.fullmatch(descriptor)
             if process_match is not None:
                 pid = int(process_match.group(1))
@@ -161,9 +244,7 @@ def parse_macos_nettop_csv(
             if bytes_in == 0 and bytes_out == 0:
                 continue
 
-            if _CONNECTION_ROW.fullmatch(descriptor) is not None:
-                bucket = _classify_connection(descriptor, row[interface_index])
-            elif not descriptor:
+            if not descriptor:
                 bucket = "unknown_interface"
             else:
                 raise ContinueEgressError("nettop CSV rows were malformed")
@@ -173,8 +254,6 @@ def parse_macos_nettop_csv(
     except (csv.Error, UnicodeError):
         raise ContinueEgressError("nettop CSV rows were malformed") from None
 
-    if sample_count == 0:
-        raise ContinueEgressError("nettop CSV contained no observation samples")
     buckets = {
         bucket: EndpointAggregate(bytes_in=values[0], bytes_out=values[1], positive_rows=values[2])
         for bucket, values in mutable.items()
@@ -210,7 +289,8 @@ def _verdict(
 def observe_continue_egress(
     *,
     samples: int = 180,
-    discoverer: Callable[[], Sequence[BundleProcess]] = discover_vscode_bundle_processes,
+    project_root: Path | None = None,
+    discoverer: Callable[[], Sequence[BundleProcess]] | None = None,
     nettop_runner: NettopRunner = _capture_nettop_csv,
     clock: Callable[[], str] | None = None,
     max_csv_bytes: int = DEFAULT_MAX_CSV_BYTES,
@@ -218,6 +298,10 @@ def observe_continue_egress(
     """Observe one exact-sample window and retain only an allowlisted summary."""
 
     _validate_samples(samples)
+    if discoverer is None:
+        if project_root is None:
+            raise ValueError("Project root is required for Continue egress observation")
+        discoverer = partial(discover_vscode_project_extension_hosts, project_root)
     try:
         start_processes = _normalized_processes(discoverer())
         command = build_macos_nettop_command(start_processes, samples=samples)
