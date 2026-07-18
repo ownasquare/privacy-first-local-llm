@@ -201,7 +201,7 @@ Phase 3 baseline before this work was local commit
 `871aad15d4fe1c7871b047a79202f0417cedc2e1`. Phase 4 source work is recorded across local commits
 `283bc29`, `3d9c84d`, `508e836`, `0f79cf7`, `3304b48`, `5aa71df`, `000cd18`, and `3e9e39a`.
 The simplified product home is commit `1a6bf16`; the public-beta adoption package is commit
-`39742e0`.
+`39742e0`; final adoption-audit fixes are commit `baec1c0`.
 
 There is no configured Git remote for this project. No push, hosted deployment, production
 deployment, or cloud-provider validation is claimed.
@@ -217,8 +217,9 @@ deployment, or cloud-provider validation is claimed.
 - Source/public contract: 278 tests, Ruff and format checks, strict privacy audit, Python source and
   source-distribution build, working documentation links, public-path scrub, and all five Compose
   resolutions. A final audit then added an explicit Python 3.11 diagnostic and its regression test.
-- Clean-clone onboarding: commit `39742e0` passed locked dependency setup, configuration
-  generation, doctor/privacy checks, the 277-test source gate, a complete `make first-run` dry run,
+- Clean-clone onboarding: commit `baec1c0` passed locked dependency setup, configuration
+  generation, doctor/privacy checks, the 278-test source gate, a source-distribution build, a
+  complete `make first-run` dry run,
   and all five Compose resolutions without modifying tracked source or downloading duplicate models.
 - Rendered product home: two primary actions, compact progressive disclosure, accessible `(i)`
   tooltips, no horizontal overflow, and no captured console warnings/errors across the exercised
