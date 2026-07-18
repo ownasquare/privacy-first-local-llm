@@ -3,7 +3,7 @@ from __future__ import annotations
 from local_llm_ops.continue_egress import BundleProcess, EndpointAggregate
 from local_llm_ops.continue_egress_macos import (
     build_macos_nettop_command,
-    discover_vscode_project_extension_hosts,
+    discover_vscode_continue_extension_hosts,
     observe_continue_egress,
     parse_macos_nettop_csv,
 )
@@ -45,7 +45,7 @@ def test_command_is_exact_sample_and_metadata_minimized() -> None:
     )
 
 
-def test_project_discovery_selects_only_exact_cwd_extension_hosts(tmp_path) -> None:
+def test_continue_discovery_selects_only_extension_host_with_loaded_code(tmp_path) -> None:
     processes = (
         BundleProcess(pid=120, role="extension_host"),
         BundleProcess(pid=220, role="extension_host"),
@@ -61,15 +61,18 @@ def test_project_discovery_selects_only_exact_cwd_extension_hosts(tmp_path) -> N
 
     def runner(command: tuple[str, ...], **_kwargs: object) -> Completed:
         calls.append(command)
-        cwd = tmp_path if command[3] == "120" else tmp_path.parent
-        return Completed(f"p{command[3]}\nfcwd\nn{cwd}\n")
+        extension = (
+            tmp_path / ".vscode/extensions/Continue.continue-1.2.22/out/extension.js"
+            if command[2] == "120"
+            else tmp_path / ".vscode/extensions/example.other-1.0.0/out/extension.js"
+        )
+        return Completed(f"p{command[2]}\nn{extension}\n")
 
-    assert discover_vscode_project_extension_hosts(
-        tmp_path,
+    assert discover_vscode_continue_extension_hosts(
         bundle_discoverer=lambda: processes,
         cwd_runner=runner,
     ) == (BundleProcess(pid=120, role="extension_host"),)
-    assert [command[3] for command in calls] == ["120", "220"]
+    assert [command[2] for command in calls] == ["120", "220"]
 
 def test_parser_reduces_current_macos_rows_without_retaining_endpoints() -> None:
     processes = (BundleProcess(pid=120, role="vscode_main"),)

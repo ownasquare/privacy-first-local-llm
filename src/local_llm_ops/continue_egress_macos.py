@@ -80,21 +80,27 @@ def build_macos_nettop_command(
     return tuple(command)
 
 
-def discover_vscode_project_extension_hosts(
-    project_root: Path,
+def _is_continue_extension_path(value: str) -> bool:
+    parts = tuple(part.casefold() for part in Path(value).parts)
+    return any(
+        parts[index] == ".vscode"
+        and parts[index + 1] == "extensions"
+        and parts[index + 2].startswith("continue.continue-")
+        for index in range(max(0, len(parts) - 2))
+    )
+
+
+def discover_vscode_continue_extension_hosts(
     *,
     bundle_discoverer: Callable[[], Sequence[BundleProcess]] = discover_vscode_bundle_processes,
     cwd_runner: CwdRunner = subprocess.run,
     timeout: float = 5.0,
     max_output_bytes: int = DEFAULT_MAX_PROCESS_BYTES,
 ) -> tuple[BundleProcess, ...]:
-    """Select only extension hosts whose current directory is the exact project."""
+    """Select only bundle extension hosts that have Continue code loaded."""
 
     if timeout <= 0 or max_output_bytes <= 0:
-        raise ValueError("Project extension-host discovery limits must be positive")
-    project = Path(os.path.realpath(os.path.abspath(project_root)))
-    if not project.is_dir():
-        raise ValueError("Project root must be an existing directory")
+        raise ValueError("Continue extension-host discovery limits must be positive")
 
     selected: list[BundleProcess] = []
     for process in bundle_discoverer():
@@ -104,11 +110,8 @@ def discover_vscode_project_extension_hosts(
             completed = cwd_runner(
                 (
                     "/usr/sbin/lsof",
-                    "-a",
                     "-p",
                     str(process.pid),
-                    "-d",
-                    "cwd",
                     "-Fn",
                 ),
                 capture_output=True,
@@ -118,19 +121,22 @@ def discover_vscode_project_extension_hosts(
                 env=dict(_MINIMAL_ENVIRONMENT),
             )
         except Exception:
-            raise ContinueEgressError("Project extension-host discovery failed") from None
+            raise ContinueEgressError("Continue extension-host discovery failed") from None
         output = getattr(completed, "stdout", None)
         returncode = getattr(completed, "returncode", None)
         if returncode != 0 or not isinstance(output, str):
             continue
         if len(output.encode("utf-8")) > max_output_bytes:
-            raise ContinueEgressError("Project extension-host discovery exceeded the safety limit")
-        current_directories = [line[1:] for line in output.splitlines() if line.startswith("n")]
-        if current_directories == [str(project)]:
+            raise ContinueEgressError("Continue extension-host discovery exceeded the safety limit")
+        if any(
+            _is_continue_extension_path(line[1:])
+            for line in output.splitlines()
+            if line.startswith("n")
+        ):
             selected.append(process)
 
     if not selected:
-        raise ContinueEgressError("Project extension-host discovery found no exact match")
+        raise ContinueEgressError("Continue extension-host discovery found no exact match")
     return tuple(sorted(selected))
 
 
@@ -301,7 +307,10 @@ def observe_continue_egress(
     if discoverer is None:
         if project_root is None:
             raise ValueError("Project root is required for Continue egress observation")
-        discoverer = partial(discover_vscode_project_extension_hosts, project_root)
+        project = Path(os.path.realpath(os.path.abspath(project_root)))
+        if not project.is_dir():
+            raise ValueError("Project root must be an existing directory")
+        discoverer = partial(discover_vscode_continue_extension_hosts)
     try:
         start_processes = _normalized_processes(discoverer())
         command = build_macos_nettop_command(start_processes, samples=samples)

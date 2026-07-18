@@ -22,6 +22,7 @@ def test_required_project_surfaces_exist() -> None:
         ".continue/config.yaml.example",
         "src/local_llm_ops/benchmark.py",
         "src/local_llm_ops/continue_egress.py",
+        "src/local_llm_ops/continue_egress_macos.py",
         "docs/local-llm/ARCHITECTURE.md",
         "docs/local-llm/QUICKSTART.md",
         "docs/local-llm/PRIVACY-THREAT-MODEL.md",
@@ -122,7 +123,7 @@ def test_benchmark_surface_is_redaction_safe_and_repeatable() -> None:
 def test_daily_user_and_continue_egress_operator_surfaces_exist() -> None:
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
     cli = (ROOT / "src/local_llm_ops/cli.py").read_text(encoding="utf-8")
-    observer = (ROOT / "src/local_llm_ops/continue_egress.py").read_text(encoding="utf-8")
+    observer = (ROOT / "src/local_llm_ops/continue_egress_macos.py").read_text(encoding="utf-8")
 
     assert "provision-user: init ##" in makefile
     assert "observe-continue-egress: ##" in makefile
@@ -130,10 +131,10 @@ def test_daily_user_and_continue_egress_operator_surfaces_exist() -> None:
     assert '"observe-continue-egress", help=' in cli.replace("\n", " ")
     for invariant in (
         '"/usr/bin/nettop"',
-        '"127.0.0.1"',
-        "11435",
+        "_classify_connection",
         '"pass_bounded_observation"',
-        "raw",
+        '"-J"',
+        "raw_csv",
     ):
         assert invariant in observer
 
