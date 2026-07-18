@@ -29,6 +29,13 @@ EXPECTED_CAPABILITIES = {
     "builtin_tools": False,
     "usage": False,
 }
+EXPECTED_MODEL_ACCESS_GRANTS = [
+    {
+        "principal_type": "user",
+        "principal_id": "*",
+        "permission": "read",
+    }
+]
 DEFAULT_MODEL_ID = "qwen3:4b-instruct-2507-q4_K_M"
 DEFAULT_MODEL_NAME = "Workspace"
 DEFAULT_MODEL_DESCRIPTION = "Write, review, compare, and work with your local documents."
@@ -319,9 +326,10 @@ def test_default_model_payload_uses_workbench_presentation() -> None:
         "managed_by": "privacy-first-local-llm",
         "capabilities": EXPECTED_CAPABILITIES,
     }
+    assert payload["access_grants"] == EXPECTED_MODEL_ACCESS_GRANTS
 
 
-def test_provision_creates_active_private_same_id_model() -> None:
+def test_provision_creates_active_authenticated_read_same_id_model() -> None:
     opener = FakeOpener(
         [
             {
@@ -343,7 +351,7 @@ def test_provision_creates_active_private_same_id_model() -> None:
                     "capabilities": EXPECTED_CAPABILITIES,
                 },
                 "params": {"think": False, "max_tokens": 512},
-                "access_grants": [],
+                "access_grants": EXPECTED_MODEL_ACCESS_GRANTS,
             },
             [],
             empty_model_inventory(),
@@ -390,7 +398,7 @@ def test_provision_creates_active_private_same_id_model() -> None:
             "capabilities": EXPECTED_CAPABILITIES,
         },
         "params": {"think": False, "max_tokens": 512},
-        "access_grants": [],
+        "access_grants": EXPECTED_MODEL_ACCESS_GRANTS,
         "is_active": True,
     }
     assert opener.requests[3].full_url.endswith("/api/v1/models/model?id=qwen3%3A4b")
@@ -410,7 +418,13 @@ def test_provision_is_idempotent_when_active_record_exists() -> None:
                     "capabilities": EXPECTED_CAPABILITIES,
                 },
                 "params": {"think": False, "max_tokens": 512},
-                "access_grants": [],
+                "access_grants": [
+                    {
+                        **EXPECTED_MODEL_ACCESS_GRANTS[0],
+                        "id": "server-authored-grant-id",
+                        "resource_type": "model",
+                    }
+                ],
                 "is_active": True,
             },
             [],
@@ -432,6 +446,49 @@ def test_provision_is_idempotent_when_active_record_exists() -> None:
     assert result.updated == ()
     assert result.existing == ("qwen3:4b",)
     assert len(opener.requests) == 6
+
+
+def test_provision_upgrades_private_managed_record_to_authenticated_read() -> None:
+    private_record = {
+        "id": "qwen3:4b",
+        "user_id": "admin-id",
+        "base_model_id": None,
+        "name": "qwen3:4b",
+        "meta": {
+            "managed_by": "privacy-first-local-llm",
+            "capabilities": EXPECTED_CAPABILITIES,
+        },
+        "params": {"think": False, "max_tokens": 512},
+        "access_grants": [],
+        "is_active": True,
+    }
+    authenticated_read_record = {
+        **private_record,
+        "access_grants": EXPECTED_MODEL_ACCESS_GRANTS,
+    }
+    opener = FakeOpener(
+        [
+            {"token": "private-token", "role": "admin", "id": "admin-id"},
+            private_record,
+            {"accepted": True},
+            authenticated_read_record,
+            [],
+            empty_model_inventory(),
+            models_config(),
+            model_catalog("qwen3:4b"),
+        ]
+    )
+
+    result = provision_chat_models(
+        base_url="http://127.0.0.1:3000",
+        email="admin@local.invalid",
+        password="private-password",
+        model_ids=("qwen3:4b",),
+        opener=opener,
+    )
+
+    assert result.updated == ("qwen3:4b",)
+    assert request_json(opener.requests[2])["access_grants"] == EXPECTED_MODEL_ACCESS_GRANTS
 
 
 def test_provision_updates_owned_native_record_with_bounded_non_thinking_defaults() -> None:
@@ -471,7 +528,7 @@ def test_provision_updates_owned_native_record_with_bounded_non_thinking_default
                     "think": False,
                     "max_tokens": 512,
                 },
-                "access_grants": [],
+                "access_grants": EXPECTED_MODEL_ACCESS_GRANTS,
             },
             [],
             empty_model_inventory(),
@@ -506,7 +563,7 @@ def test_provision_updates_owned_native_record_with_bounded_non_thinking_default
             "think": False,
             "max_tokens": 512,
         },
-        "access_grants": [],
+        "access_grants": EXPECTED_MODEL_ACCESS_GRANTS,
         "is_active": True,
     }
     assert opener.requests[3].full_url.endswith("/api/v1/models/model?id=qwen3%3A4b")
@@ -526,7 +583,7 @@ def test_provision_removes_obsolete_managed_stream_override() -> None:
                     "capabilities": EXPECTED_CAPABILITIES,
                 },
                 "params": {"think": False, "max_tokens": 512, "stream_response": False},
-                "access_grants": [],
+                "access_grants": EXPECTED_MODEL_ACCESS_GRANTS,
                 "is_active": True,
             },
             {"accepted": True},
@@ -541,7 +598,7 @@ def test_provision_removes_obsolete_managed_stream_override() -> None:
                     "capabilities": EXPECTED_CAPABILITIES,
                 },
                 "params": {"think": False, "max_tokens": 512},
-                "access_grants": [],
+                "access_grants": EXPECTED_MODEL_ACCESS_GRANTS,
             },
             [],
             empty_model_inventory(),
@@ -580,7 +637,7 @@ def test_provision_retires_stale_managed_row_and_sets_current_default() -> None:
             "capabilities": EXPECTED_CAPABILITIES,
         },
         "params": {"think": False, "max_tokens": 512},
-        "access_grants": [],
+        "access_grants": EXPECTED_MODEL_ACCESS_GRANTS,
         "is_active": True,
     }
     old_record = {
@@ -593,7 +650,7 @@ def test_provision_retires_stale_managed_row_and_sets_current_default() -> None:
             "capabilities": EXPECTED_CAPABILITIES,
         },
         "params": {"think": False, "max_tokens": 512},
-        "access_grants": [],
+        "access_grants": EXPECTED_MODEL_ACCESS_GRANTS,
         "is_active": True,
     }
     unrelated_record = {
@@ -638,6 +695,7 @@ def test_provision_retires_stale_managed_row_and_sets_current_default() -> None:
     stale_payload = request_json(opener.requests[4])
     assert isinstance(stale_payload, dict)
     assert stale_payload["id"] == "qwen3:4b"
+    assert stale_payload["access_grants"] == EXPECTED_MODEL_ACCESS_GRANTS
     assert stale_payload["is_active"] is False
     assert opener.requests[5].full_url.endswith("/api/v1/models/model?id=qwen3%3A4b")
     assert opener.requests[6].full_url.endswith("/api/v1/configs/models")
@@ -676,7 +734,7 @@ def test_model_inventory_paginates_before_retirement_decisions() -> None:
             "capabilities": EXPECTED_CAPABILITIES,
         },
         "params": {"think": False, "max_tokens": 512},
-        "access_grants": [],
+        "access_grants": EXPECTED_MODEL_ACCESS_GRANTS,
         "is_active": True,
     }
     unrelated_record = {
@@ -737,10 +795,20 @@ def test_model_inventory_paginates_before_retirement_decisions() -> None:
         {"params": {"think": True, "max_tokens": 512}},
         {"params": {"think": False, "max_tokens": 512, "stream_response": False}},
         {"access_grants": [{"principal_type": "user", "principal_id": "*"}]},
+        {
+            "access_grants": [
+                *EXPECTED_MODEL_ACCESS_GRANTS,
+                {
+                    "principal_type": "user",
+                    "principal_id": "*",
+                    "permission": "write",
+                },
+            ]
+        },
         {"is_active": False},
     ],
 )
-def test_create_requires_exact_private_admin_owned_get_readback(
+def test_create_requires_exact_admin_owned_authenticated_read_get_readback(
     override: dict[str, object],
 ) -> None:
     record: dict[str, object] = {
@@ -753,7 +821,7 @@ def test_create_requires_exact_private_admin_owned_get_readback(
             "capabilities": EXPECTED_CAPABILITIES,
         },
         "params": {"think": False, "max_tokens": 512},
-        "access_grants": [],
+        "access_grants": EXPECTED_MODEL_ACCESS_GRANTS,
         "is_active": True,
     }
     record.update(override)
@@ -789,7 +857,7 @@ def test_update_uses_get_readback_instead_of_trusting_mutation_response() -> Non
             "capabilities": EXPECTED_CAPABILITIES,
         },
         "params": {"think": False, "max_tokens": 512},
-        "access_grants": [],
+        "access_grants": EXPECTED_MODEL_ACCESS_GRANTS,
         "is_active": True,
     }
     drifted_record = {
@@ -835,7 +903,7 @@ def test_update_uses_get_readback_instead_of_trusting_mutation_response() -> Non
                     }
                 ]
             },
-            "private",
+            "unmanaged access",
         ),
     ],
 )

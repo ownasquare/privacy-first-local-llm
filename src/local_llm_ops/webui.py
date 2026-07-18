@@ -21,6 +21,9 @@ MANAGED_MAX_TOKENS = 512
 DEFAULT_MANAGED_MODEL_ID = "qwen3:4b-instruct-2507-q4_K_M"
 MANAGED_MODEL_NAME = "Workspace"
 MANAGED_MODEL_DESCRIPTION = "Write, review, compare, and work with your local documents."
+MANAGED_MODEL_ACCESS_GRANTS = (
+    {"principal_type": "user", "principal_id": "*", "permission": "read"},
+)
 MANAGED_CAPABILITIES = {
     "file_upload": True,
     "file_context": True,
@@ -539,6 +542,23 @@ def _managed_name(model_id: str) -> str:
     return MANAGED_MODEL_NAME if model_id == DEFAULT_MANAGED_MODEL_ID else model_id
 
 
+def _managed_access_grants() -> list[dict[str, str]]:
+    """Return a fresh Open WebUI grant payload for authenticated local users."""
+
+    return [dict(grant) for grant in MANAGED_MODEL_ACCESS_GRANTS]
+
+
+def _has_exact_managed_access(access_grants: list[object]) -> bool:
+    """Accept the managed grant plus server-authored readback metadata only."""
+
+    if len(access_grants) != 1 or not isinstance(access_grants[0], dict):
+        return False
+    grant = access_grants[0]
+    return all(
+        grant.get(key) == value for key, value in MANAGED_MODEL_ACCESS_GRANTS[0].items()
+    )
+
+
 def _managed_meta(model_id: str, existing: dict[str, object]) -> dict[str, object]:
     meta = dict(existing)
     if model_id == DEFAULT_MANAGED_MODEL_ID:
@@ -559,7 +579,7 @@ def _managed_payload(record: _ModelRecord) -> dict[str, object]:
         "name": _managed_name(record.id),
         "meta": _managed_meta(record.id, record.meta),
         "params": params,
-        "access_grants": [],
+        "access_grants": _managed_access_grants(),
         "is_active": True,
     }
 
@@ -582,7 +602,7 @@ def _confirm_managed_record(
             and record.meta.get("description") != MANAGED_MODEL_DESCRIPTION
         )
         or record.meta.get("managed_by") != MANAGED_BY
-        or record.access_grants != []
+        or not _has_exact_managed_access(record.access_grants)
         or record.is_active is not True
         or record.params.get("think") is not False
         or record.params.get("max_tokens") != MANAGED_MAX_TOKENS
@@ -604,10 +624,11 @@ def _retire_stale_record(
         record.meta.get("managed_by") != MANAGED_BY
         or record.user_id != session.user_id
         or record.base_model_id is not None
-        or record.access_grants
+        or not _has_exact_managed_access(record.access_grants)
     ):
         raise WebUIProvisionError(
-            "Stale project-managed Open WebUI model is not a private administrator-owned record"
+            "Stale project-managed Open WebUI model is not an administrator-owned "
+            "authenticated-read record"
         )
     if record.is_active:
         _request_json(
@@ -624,7 +645,7 @@ def _retire_stale_record(
                 "name": record.name,
                 "meta": dict(record.meta),
                 "params": dict(record.params),
-                "access_grants": [],
+                "access_grants": _managed_access_grants(),
                 "is_active": False,
             },
         )
@@ -643,7 +664,7 @@ def _retire_stale_record(
         or readback.user_id != session.user_id
         or readback.base_model_id is not None
         or readback.meta.get("managed_by") != MANAGED_BY
-        or readback.access_grants != []
+        or not _has_exact_managed_access(readback.access_grants)
         or readback.is_active is not False
     ):
         raise WebUIProvisionError(
@@ -816,8 +837,10 @@ def _reconcile_model(
     marker = record.meta.get("managed_by")
     if marker not in {None, MANAGED_BY}:
         raise WebUIProvisionError("Configured Open WebUI chat model is managed by another owner")
-    if record.base_model_id is not None or record.access_grants:
-        raise WebUIProvisionError("Configured Open WebUI chat model is not a private native record")
+    if record.base_model_id is not None:
+        raise WebUIProvisionError("Configured Open WebUI chat model is not a native record")
+    if marker is None and record.access_grants:
+        raise WebUIProvisionError("Configured Open WebUI chat model has unmanaged access grants")
     if marker is None and record.name != record.id:
         raise WebUIProvisionError("Configured Open WebUI chat model is not project-managed")
     if not record.is_active:
@@ -834,6 +857,7 @@ def _reconcile_model(
             or record.meta.get("description") == MANAGED_MODEL_DESCRIPTION
         )
         and record.meta.get("capabilities") == MANAGED_CAPABILITIES
+        and _has_exact_managed_access(record.access_grants)
     ):
         return "existing"
     _update_model(
@@ -868,7 +892,7 @@ def _create_model(
             "name": _managed_name(model_id),
             "meta": _managed_meta(model_id, {}),
             "params": {"think": False, "max_tokens": MANAGED_MAX_TOKENS},
-            "access_grants": [],
+            "access_grants": _managed_access_grants(),
             "is_active": True,
         },
     )
@@ -898,7 +922,7 @@ def provision_chat_models(
     timeout: float = 10.0,
     opener: _Opener = _local_urlopen,
 ) -> ProvisionResult:
-    """Ensure configured chat model IDs have private, admin-owned WebUI records.
+    """Ensure configured chat models are admin-owned and readable after local sign-in.
 
     Credentials and bearer tokens stay in memory and are never included in status or error
     messages. The destination is rejected before sign-in unless it is a loopback HTTP URL.
