@@ -163,7 +163,7 @@ Phase 4 touches the following product and operational contracts:
 | Full source suite and five Compose resolutions | Pass; 278 tests, Ruff, format, privacy, source-distribution build, and five configurations | Source/configuration proof; live checks remain separate |
 | Workbench product home | Pass; static contracts plus desktop/tablet/mobile and light/dark browser checks | Companion entry page only; Open WebUI owns chat, auth, and RAG |
 | Active cached-offline stack | Pass; four healthy services, model/user reconciliation, health, verifier, and two denied egress probes | Tested app and relay paths, not whole-workstation isolation |
-| Production/hosted deployment | Not applicable | Local-only project; no remote configured |
+| Public source and hosted CI | Pass; public GitHub repository, default `main`, Private Vulnerability Reporting, and Source checks run `29664176816` | Source hosting only; the application remains local |
 
 ## Evidence labels
 
@@ -203,8 +203,11 @@ Phase 3 baseline before this work was local commit
 The simplified product home is commit `1a6bf16`; the public-beta adoption package is commit
 `39742e0`; final adoption-audit fixes are commit `baec1c0`.
 
-There is no configured Git remote for this project. No push, hosted deployment, production
-deployment, or cloud-provider validation is claimed.
+The public source repository is `https://github.com/ownasquare/privacy-first-local-llm`. Initial
+commit `674ab4c` was pushed to default branch `main`; GitHub Source checks run `29664176816` passed.
+Issues and curated topics are enabled, wiki/projects are disabled, and Private Vulnerability
+Reporting readback is enabled. This is public source/CI proof, not a hosted application, production
+deployment, or cloud-provider validation claim.
 
 ## Final completion evidence
 

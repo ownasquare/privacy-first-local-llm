@@ -7,8 +7,9 @@ alwaysApply: false
 # Inventory Next Items
 
 All software-actionable Phase 4 work and the local public-readiness pass are complete. The items
-below require a future date, external hardware/media, or repository-owner GitHub settings. None
-authorizes deletion, broad cleanup, publication, or a weaker privacy boundary.
+below require a future date or external hardware/media. None authorizes deletion, broad cleanup,
+or a weaker privacy boundary. Public GitHub publication was completed separately and is recorded
+under current system state and validation.
 
 ## Item A — Date-gated rollback-model review
 
@@ -54,31 +55,6 @@ authorizes deletion, broad cleanup, publication, or a weaker privacy boundary.
 - **Policies used to audit:** proof-boundary and no-overclaim rules.
 - **Adjacent considerations:** the current benchmark remains useful as a performance baseline.
 
-## Item C — Public GitHub publication controls
-
-- **Who:** repository owner.
-- **What:** create or select the public GitHub repository, enable private vulnerability reporting,
-  confirm a conduct-reporting path, then publish `v0.1.0` from the validated local history.
-- **How discovered:** the project has no configured Git remote, so owner-only GitHub settings and
-  the final public URL cannot be completed locally.
-- **Where:** GitHub repository settings, `SECURITY.md`, `CODE_OF_CONDUCT.md`, and optional
-  `[project.urls]` metadata after the URL exists.
-- **When:** immediately before public promotion.
-- **Detailed description:** preserve repository history, use the current `dev` head as the source,
-  protect the default branch, enable Private Vulnerability Reporting and notifications, verify
-  issue/PR templates and CI, then create the signed or annotated `v0.1.0` tag.
-- **Acceptance criteria:** the public repository shows the license, screenshot, community profile,
-  source checks, private vulnerability button, and correct release/tag; no personal path or private
-  runtime artifact is present.
-- **Definition of done:** a fresh visitor can clone, follow the Quickstart, open issues safely,
-  understand beta support, and locate extension/release/security guidance.
-- **Root cause:** external repository ownership and settings are outside local source control.
-- **Priority:** P1 before publication.
-- **Regression prevention:** public-source/path and required-surface contract tests.
-- **Test assurance:** clean-clone source smoke plus GitHub Actions on the published commit.
-- **Policies used to audit:** least disclosure, explicit support boundary, and current-source proof.
-- **Adjacent considerations:** do not invent a repository URL before it exists.
-
 ## Item D — Total-host-loss recovery custody
 
 - **Who:** operator responsible for backup custody.
@@ -121,6 +97,8 @@ are progressively disclosed in operator documentation rather than foregrounded i
   effective-catalog readback. The dedicated Open WebUI access route is used when required.
 - Open WebUI owns authentication, chat, ingestion, retrieval, citations, and application data.
   Chroma is its only vector store; the companion workbench is static same-origin UI only.
+- Public source: `https://github.com/ownasquare/privacy-first-local-llm`, with `main` as the default
+  branch, Private Vulnerability Reporting enabled, and the initial hosted Source checks run green.
 
 # 3. Critical Decisions & Reasoning History
 
@@ -201,7 +179,8 @@ are progressively disclosed in operator documentation rather than foregrounded i
 - Several actively changed local files remain `uchg` because the stale writer was not positively
   identified. A future editor must stop/release that writer, unlock exact files in a bounded window,
   edit atomically, verify hashes, and relock if the race persists.
-- There is no configured Git remote and no hosted/production proof.
+- The public GitHub source and hosted CI are verified; there is intentionally no hosted application
+  deployment because the product runs locally.
 - Windows installation is not verified; macOS/Linux are the stated beta boundary.
 - Continue warm-window proof does not cover startup, every extension, or the whole workstation.
 - The offline relay probe is not a universal host/LAN firewall claim.
@@ -218,16 +197,16 @@ are progressively disclosed in operator documentation rather than foregrounded i
 - `docs/local-llm/RELEASES.md`, `EXTENDING.md`, `CONTINUE.md`, `UNINSTALL.md` — adoption depth.
 - `docs/local-llm/2026-07-18-phase-4-operational-closeout.md` — completed Phase 4 evidence.
 - `artifacts/continue-egress.json` — ignored mode-`0600` bounded observation.
+- `https://github.com/ownasquare/privacy-first-local-llm` — canonical public source repository.
 - Implementation commits through `3e9e39a`; simplified workbench `1a6bf16`; public-beta adoption
   package `39742e0`; final adoption-audit fixes `baec1c0`.
 
 # 10. Next Steps & Prioritized Backlog
 
-1. Repository owner completes Item C before public promotion.
-2. Run Item D before relying on recovery for irreplaceable data.
-3. Execute Item A only on or after its date gate and only read-only until separately authorized.
-4. Run Item B before publishing a measured energy/power claim.
-5. Recheck third-party terms and all GitHub Actions on every public release.
+1. Run Item D before relying on recovery for irreplaceable data.
+2. Execute Item A only on or after its date gate and only read-only until separately authorized.
+3. Run Item B before publishing a measured energy/power claim.
+4. Recheck third-party terms and all GitHub Actions on every public release.
 
 # 11. Continuation & Working Style Instructions
 
@@ -243,5 +222,7 @@ documents, prompts, responses, embeddings, raw HTTP bodies, backup metadata, or 
 - **High confidence, bounded historical evidence:** direct Markdown RAG/citation/deletion,
   Continue warm egress observation, and retained isolated recovery rehearsal.
 - **Not current while media is offline:** retained external image visibility/readback.
-- **Not run:** calibrated physical wall-power measurement, Windows host validation, public GitHub
-  CI, hosted deployment, or production validation.
+- **Verified public source:** GitHub repository, default `main`, Private Vulnerability Reporting,
+  topics/issues configuration, and hosted Source checks on initial commit `674ab4c`.
+- **Not run:** calibrated physical wall-power measurement, Windows host validation, hosted
+  application deployment, or production validation.

@@ -181,6 +181,8 @@ def test_public_onboarding_and_source_distribution_metadata_are_coherent() -> No
     assert "WEBUI_STANDARD_USER_EMAIL" in readme
     assert 'readme = "README.md"' in project
     assert 'license = "MIT"' in project
+    assert 'Homepage = "https://github.com/ownasquare/privacy-first-local-llm"' in project
+    assert 'Issues = "https://github.com/ownasquare/privacy-first-local-llm/issues"' in project
     assert "[project.scripts]" not in project
     assert "run: make check" in ci
     assert "run: uv build --sdist" in ci
