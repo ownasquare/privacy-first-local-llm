@@ -98,7 +98,8 @@ are progressively disclosed in operator documentation rather than foregrounded i
 - Open WebUI owns authentication, chat, ingestion, retrieval, citations, and application data.
   Chroma is its only vector store; the companion workbench is static same-origin UI only.
 - Public source: `https://github.com/ownasquare/privacy-first-local-llm`, with `main` as the default
-  branch, Private Vulnerability Reporting enabled, and the initial hosted Source checks run green.
+  branch, Private Vulnerability Reporting enabled, hosted Source checks green, and public release
+  `v0.1.0` pointing to canonical-metadata commit `94c8b93`.
 
 # 3. Critical Decisions & Reasoning History
 
@@ -199,7 +200,7 @@ are progressively disclosed in operator documentation rather than foregrounded i
 - `artifacts/continue-egress.json` — ignored mode-`0600` bounded observation.
 - `https://github.com/ownasquare/privacy-first-local-llm` — canonical public source repository.
 - Implementation commits through `3e9e39a`; simplified workbench `1a6bf16`; public-beta adoption
-  package `39742e0`; final adoption-audit fixes `baec1c0`.
+  package `39742e0`; final adoption-audit fixes `baec1c0`; public metadata/release `94c8b93`.
 
 # 10. Next Steps & Prioritized Backlog
 
@@ -223,6 +224,7 @@ documents, prompts, responses, embeddings, raw HTTP bodies, backup metadata, or 
   Continue warm egress observation, and retained isolated recovery rehearsal.
 - **Not current while media is offline:** retained external image visibility/readback.
 - **Verified public source:** GitHub repository, default `main`, Private Vulnerability Reporting,
-  topics/issues configuration, and hosted Source checks on initial commit `674ab4c`.
+  topics/issues configuration, release `v0.1.0`, and hosted Source checks runs `29664176816` and
+  `29664233567` on commits `674ab4c` and `94c8b93`.
 - **Not run:** calibrated physical wall-power measurement, Windows host validation, hosted
   application deployment, or production validation.
