@@ -1,38 +1,49 @@
-name: source-validation
+name: Source checks
 
 on:
-  push:
   pull_request:
+  push:
+    branches:
+      - main
+      - dev
 
 permissions:
   contents: read
 
+concurrency:
+  group: source-checks-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
         with:
+          python-version: "3.11"
           enable-cache: true
+
       - name: Install locked development dependencies
-        run: uv sync --frozen --group dev
-      - name: Lint
-        run: uv run ruff check src tests
-      - name: Format check
-        run: uv run ruff format --check src tests
-      - name: Unit and contract tests
-        run: uv run pytest -q
-      - name: Initialize ephemeral local configuration
+        run: make sync
+
+      - name: Create ephemeral local configuration
         run: uv run local-llm init
-      - name: Static privacy audit
-        run: uv run local-llm privacy --strict
-      - name: Validate resolved Compose model
+
+      - name: Run source checks
+        run: make check
+
+      - name: Build package
+        run: uv build
+
+      - name: Render supported Compose modes
         run: |
           docker compose --profile container-ollama config --quiet
+          docker compose -f compose.yaml -f compose.host-ollama.yaml config --quiet
           docker compose -f compose.yaml -f compose.offline.yaml --profile container-ollama config --quiet
-          docker compose -f compose.yaml -f compose.offline.yaml --profile verify config --quiet
-          docker compose -f compose.yaml -f compose.host-ollama.yaml --profile verify-host config --quiet
           docker compose -f compose.yaml -f compose.nvidia.yaml --profile container-ollama config --quiet
           docker compose -f compose.yaml -f compose.amd.yaml --profile container-ollama config --quiet

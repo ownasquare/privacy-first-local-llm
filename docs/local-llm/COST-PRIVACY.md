@@ -106,6 +106,21 @@ Record a dated representative sample:
 Do not store sensitive prompts or document content in a cost artifact. Aggregate counts and timing
 are usually sufficient.
 
+### Physical wall-power protocol
+
+Close the measurement gap only with a calibrated plug-in meter or UPS that reports real energy:
+
+1. Warm the host, fix the model/context/workload, and record a ten-minute idle baseline with the
+   project stopped.
+2. Run the same fixed benchmark three times from a comparable thermal state and record each
+   trial's wall energy, duration, and average power.
+3. Subtract the time-matched baseline, report the median incremental result and all three raw
+   readings, and keep the meter identity/calibration date with the model and host record.
+
+If that hardware is unavailable, record `power_measurement.status=not_run` and
+`energy=estimated_not_measured`. An adapter nameplate, software sensor, or thermal-design-power
+rating is not a substitute for wall measurement.
+
 ## Privacy has costs and value
 
 Local-first operation can reduce disclosure to a hosted inference provider and remove a variable
@@ -142,43 +157,12 @@ Not acceptable without more evidence:
 - “Offline mode covers native Ollama and every host process.”
 - “A cloud-equivalent estimate is realized savings.”
 
-## Exercised synthetic baseline — 2026-07-18
+## Dated benchmark evidence
 
-This authoring-host sample used a Mac15,11 `arm64` host with 14 logical CPUs and 36 GiB RAM,
-Colima VZ configured for 6 vCPU and 12.5 GiB, container Ollama in CPU mode, and the cached-offline
-loopback relay. The exact chat digest was
-`sha256:0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0`.
-
-Command:
-
-```bash
-bin/local-llm benchmark --runs 3 --output-tokens 96 \
-  --estimated-active-watts 80 --artifact artifacts/performance-baseline.json
-```
-
-Workload controls: one warm-up, three measured fixed-public synthetic requests, non-streaming
-`/api/generate`, temperature 0, seed 42, `think: false`, 8,192-token context cap, and 96-token
-output cap. Each measured response happened to contain 27 output tokens from 22 input tokens.
-
-| Metric | Local observation |
-| --- | ---: |
-| Median total request latency | 1,122.871 ms |
-| P95 total request latency across 3 samples | 1,169.393 ms |
-| Median output rate | 29.882 tokens/s |
-| Highest service-memory point sample | 4,509.832 MiB |
-| Estimated active energy across measured Ollama durations | 0.074527 Wh |
-
-Latency is total non-streaming request latency, not time to first token. Memory is the highest
-project-scoped `docker stats` point sample observed with the measured runs, not a continuous peak,
-whole-host RAM, or hardware requirement. Three samples are an illustrative regression baseline for
-this host/runtime state, not a universal performance result or native-accelerator comparison.
-
-The energy row is `estimated_not_measured`: it multiplies an explicit 80 W scenario assumption by
-the sum of measured Ollama durations. `power_measurement.status` is `not_run`; no wall meter was
-used, and macOS `powermetrics` both requires elevated access and is not wall-power measurement.
-Therefore this number is not incremental power, electricity cost, provider-price equivalence, or
-proof of savings. The mode-`0600` artifact contains only allowlisted metrics and omits input/output
-bodies, contexts, embeddings, and raw responses.
+The fixed synthetic benchmark passed on the accepted 2026-07-18 host and produced a mode-0600,
+allowlisted artifact. Its energy value was estimated from an explicit wattage assumption; no wall
+meter was available. Host-specific latency, throughput, memory, and estimate values remain in
+[Phase 3 acceptance](2026-07-18-phase-3-acceptance.md) rather than this evergreen guide.
 
 ## Related evidence
 

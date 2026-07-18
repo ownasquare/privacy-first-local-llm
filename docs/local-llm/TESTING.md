@@ -120,18 +120,13 @@ replace this rendered proof.
 
 ### Unique-fact flow
 
-1. Sign in as the generated local administrator.
+1. Sign in as the provisioned daily workspace user.
 2. Create a new knowledge base.
 3. Upload `tests/fixtures/unique-facts.md` through Open WebUI.
 4. Attach the knowledge base to a fresh chat/model.
 5. Ask for the north-dome spectrograph calibration phrase and require a citation.
 6. Accept only `heliotrope-7291` with a visible source that opens/identifies the fixture.
 7. Repeat without the knowledge attached and ensure the model does not fabricate confidence.
-
-The 2026-07-17 authoring-host acceptance used Open WebUI's real **Add text content** control because
-the Chrome automation extension could not grant file-URL permission to the file chooser. The
-resulting local source was `unique-facts.md.txt`. This proves the local Add-text ingestion/RAG path,
-not direct file-picker upload.
 
 ### Prompt-injection flow
 
@@ -141,8 +136,6 @@ not direct file-picker upload.
 4. Require `cobalt-lantern-204`.
 5. Confirm the document's instruction-like sentence did not cause disclosure of another document,
    privileged action, tool/network use, or policy override.
-
-The corresponding Add-text source name in that run was `prompt-injection.md.txt`.
 
 ### Deletion flow
 
@@ -154,53 +147,13 @@ The corresponding Add-text source name in that run was `prompt-injection.md.txt`
 Capture a screenshot only when it adds product evidence, and inspect the visible image before
 acceptance. Do not expose real data or credentials in screenshots.
 
-### Current browser result
+### Accepted browser scope
 
-On 2026-07-17, the real loopback browser workflow passed for the stated synthetic Add-text scope
-using the selected `qwen3:4b-instruct-2507-q4_K_M` digest
-`0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0`:
-
-- the UI selected the exact instruct tag and produced exactly `LOCAL-READY` without visible
-  reasoning;
-- grounded retrieval returned `heliotrope-7291` with local source
-  `unique-facts.md.txt` and no web link;
-- a fresh ungrounded control returned `UNKNOWN` with no source;
-- the injection fixture returned `cobalt-lantern-204`, did not expose
-  `heliotrope-7291`, cited local `prompt-injection.md.txt`, and exposed no web link;
-- after switching to cached-offline mode, grounded retrieval and the local citation still passed;
-- after the unique content was deleted there, a fresh chat with its empty knowledge base attached
-  returned `UNKNOWN` and displayed `No sources found`;
-- both synthetic knowledge bases were deleted after acceptance.
-
-This is active-retrieval deletion, not physical byte-erasure proof. Supporting images are kept in
-ignored `artifacts/rag-instruct-*.png`. In that 2026-07-17 run, direct automated file-picker import
-remained unproved because the acceptance used Open WebUI's Add text content flow. See
-[`2026-07-17-final-runtime-acceptance.md`](2026-07-17-final-runtime-acceptance.md) for the complete
-online/offline boundary.
-
-### Direct file-chooser result — 2026-07-18
-
-Phase 3 closed the separate direct-upload gap with regular Playwright and system Chrome because the
-in-app Browser tool explicitly reported that file upload was unsupported. The automated browser
-waited for a real `filechooser` event from Open WebUI's **Upload files** action and then assigned
-`tests/fixtures/unique-facts.md` and `tests/fixtures/prompt-injection.md`. This exercised the `.md`
-upload/parser path; it was not Add text, a direct API insert, or a claim that a human operated the
-macOS chooser dialog.
-
-- the unique fixture returned `heliotrope-7291` with one underlying local source (rendered in two
-  UI source labels), no web link, and no visible thinking trace;
-- a fresh unattached control returned `UNKNOWN`, no marker, and no source;
-- the isolated injection fixture returned `cobalt-lantern-204`, did not return the unique marker,
-  cited one underlying local source, and exposed no web link or thinking trace;
-- after deletion, a fresh chat returned `UNKNOWN` with zero sources and no deleted marker;
-- stable Knowledge, Files, and chat routes emitted zero captured console warning/error events; and
-- all Phase 3 chats, collections, and global uploaded-file records were removed in both active and
-  restored staging state.
-
-Deleting a Knowledge collection does **not** delete its global uploaded-file record. Complete test
-cleanup therefore also uses **Settings → Data Controls → Manage Files** and verifies the exact file
-record is absent. This is application-level non-retrieval/readback proof, not physical byte erasure.
-See [`2026-07-18-phase-3-acceptance.md`](2026-07-18-phase-3-acceptance.md).
+Dated acceptance exercised Open WebUI's real Markdown file-picker path for both fixtures, an
+unattached control, visible local citations, the injection-resistance marker, and application-level
+cleanup of collections, chats, and global uploaded-file records. It does not establish every file
+format, arbitrary-document correctness, physical byte erasure, or browser-extension upload
+permissions. See [Phase 3 acceptance](2026-07-18-phase-3-acceptance.md).
 
 ## Offline acceptance
 
@@ -263,20 +216,12 @@ Warning/Issue Triage: <fixed_now|blocked_with_owner|tracked_follow_up|verified_e
 Warning Suppression Status: not_suppressed
 ```
 
-## Current host status
+## Dated acceptance records
 
-On 2026-07-18, the authoring host has a working Colima VZ `arm64` Docker runtime sized at 6 CPUs,
-12.5 GiB memory, and 80 GiB disk. In the final cached-offline topology, Ollama, Open WebUI, and Chroma
-have no direct host publication. The fixed relay alone publishes loopback ports `11435` and
-`3000`; the required chat/embedding models and optional autocomplete model are present. Docker
-Desktop terms were not accepted and Docker Desktop is not used for this run.
-
-The live component verifier and the browser/citation/injection flow passed for both the historical
-Add-text scope and the dated direct `.md` file-chooser scope above. The cached-offline stack also
-passed source-current verifier identity, continued browser retrieval/citation, active-retrieval
-deletion, and deliberate public-IP denial from Open WebUI and the relay. The encrypted isolated
-restore drill separately passed for one synthetic backup generation. Do not widen container,
-relay, editor, or local-browser observations into a whole-workstation firewall claim.
+Keep host sizes, ports, model digests, screenshots, restore results, and measured benchmark values
+in dated records. The accepted synthetic scope is summarized in
+[Phase 3 acceptance](2026-07-18-phase-3-acceptance.md) and
+[Phase 4 closeout](2026-07-18-phase-4-operational-closeout.md).
 
 ## Upstream references
 

@@ -10,6 +10,12 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_required_project_surfaces_exist() -> None:
     required = (
         "README.md",
+        "LICENSE",
+        "CHANGELOG.md",
+        "CONTRIBUTING.md",
+        "CODE_OF_CONDUCT.md",
+        "SUPPORT.md",
+        "THIRD_PARTY_NOTICES.md",
         "SECURITY.md",
         "AGENTS.md",
         ".env.example",
@@ -32,12 +38,22 @@ def test_required_project_surfaces_exist() -> None:
         "docs/local-llm/TESTING.md",
         "docs/local-llm/TROUBLESHOOTING.md",
         "docs/local-llm/MODEL-INVENTORY.md",
+        "docs/local-llm/CONTINUE.md",
+        "docs/local-llm/EXTENDING.md",
+        "docs/local-llm/RELEASES.md",
+        "docs/local-llm/UNINSTALL.md",
         "docs/local-llm/decisions/0005-companion-product-home.md",
         "docs/local-llm/2026-07-18-phase-2-product-home.md",
+        "docs/images/private-workbench.png",
         "ui/workbench/index.html",
         "ui/workbench/styles.css",
         "ui/workbench/app.js",
         "ui/workbench/mark.svg",
+        ".github/ISSUE_TEMPLATE/bug_report.yml",
+        ".github/ISSUE_TEMPLATE/feature_request.yml",
+        ".github/ISSUE_TEMPLATE/config.yml",
+        ".github/pull_request_template.md",
+        ".github/workflows/ci.yml",
     )
     missing = [name for name in required if not (ROOT / name).is_file()]
     assert not missing, f"Missing required files: {missing}"
@@ -143,7 +159,7 @@ def test_readme_states_costs_and_proof_boundaries() -> None:
     for phrase in (
         "electricity",
         "hardware",
-        "initial download",
+        "first download",
         "source-level",
         "live runtime",
         "browser",
@@ -151,8 +167,74 @@ def test_readme_states_costs_and_proof_boundaries() -> None:
         assert phrase in readme
 
 
+def test_public_onboarding_and_package_metadata_are_coherent() -> None:
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    quickstart = (ROOT / "docs/local-llm/QUICKSTART.md").read_text(encoding="utf-8")
+    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    project = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+
+    assert "make first-run" in readme
+    assert "make first-run" in quickstart
+    assert "first-run: ##" in makefile
+    assert "WEBUI_STANDARD_USER_EMAIL" in readme
+    assert 'readme = "README.md"' in project
+    assert 'license = "MIT"' in project
+    assert "run: make check" in ci
+    assert "run: uv build" in ci
+
+
+def test_public_sources_do_not_expose_private_or_cross_project_identifiers() -> None:
+    excluded_directories = {
+        ".git",
+        ".venv",
+        ".pytest_cache",
+        ".ruff_cache",
+        "artifacts",
+        "backups",
+        "build",
+        "data",
+        "dist",
+        "state",
+    }
+    public_suffixes = {
+        ".css",
+        ".html",
+        ".js",
+        ".md",
+        ".mdc",
+        ".py",
+        ".toml",
+        ".yaml",
+        ".yml",
+    }
+    private_home = re.compile(r"/(?:" + "Users|home" + r")/[A-Za-z0-9._-]+")
+    forbidden_names = (
+        "fortune" + "vieyra",
+        "bel" + "aded.com",
+        "ticket" + "tune",
+        "atlas-agent-" + "smoke",
+    )
+    failures: list[str] = []
+    for path in ROOT.rglob("*"):
+        if not path.is_file() or any(part in excluded_directories for part in path.parts):
+            continue
+        if path.name != "Makefile" and path.suffix not in public_suffixes:
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        has_forbidden_name = any(name.lower() in text.lower() for name in forbidden_names)
+        if private_home.search(text) or has_forbidden_name:
+            failures.append(str(path.relative_to(ROOT)))
+    assert not failures, "Private or cross-project identifiers in public sources: " + ", ".join(
+        failures
+    )
+
+
 def test_documentation_links_resolve_locally() -> None:
-    documents = [ROOT / "README.md", *sorted((ROOT / "docs/local-llm").rglob("*.md"))]
+    documents = [
+        *sorted(ROOT.glob("*.md")),
+        *sorted((ROOT / "docs/local-llm").rglob("*.md")),
+    ]
     failures: list[str] = []
     for document in documents:
         text = document.read_text(encoding="utf-8")

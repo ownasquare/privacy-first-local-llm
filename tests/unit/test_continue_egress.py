@@ -59,7 +59,7 @@ def test_nettop_command_uses_exact_metadata_flags_and_repeated_pid_filters() -> 
 def test_bundle_discovery_accepts_only_exact_vscode_bundle_executables() -> None:
     bundle = "/Applications/Visual Studio Code.app/Contents"
     frameworks = f"{bundle}/Frameworks"
-    private_marker = "/Users/example/private-project-marker"
+    private_marker = "/private/example-project-marker"
     output = "\n".join(
         (
             f"120 1 {bundle}/MacOS/Electron",

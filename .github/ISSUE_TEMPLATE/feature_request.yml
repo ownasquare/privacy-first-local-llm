@@ -1,0 +1,46 @@
+name: Feature request
+description: Propose a focused improvement to the core local chat or document workflow.
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: User problem
+      description: Describe the workflow problem without prescribing an implementation.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed outcome
+      description: Explain how the change keeps the everyday interface simple.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Chat workflow
+        - Document workflow
+        - Installation
+        - Operations and recovery
+        - Privacy and security
+        - Cost visibility
+        - Continue extension
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: boundary
+    attributes:
+      label: Privacy, data, or compatibility impact
+      description: Note new network access, persistence, dependencies, permissions, or host limitations.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

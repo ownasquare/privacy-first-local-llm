@@ -1,12 +1,12 @@
 ---
 description: Phase 3 direct-upload, encrypted-restore, Continue, benchmark, and operating-decision continuation state
-globs: /Users/fortunevieyra/Documents/Github/ai-projects/privacy-first-local-llm/**
+globs: privacy-first-local-llm/**
 alwaysApply: false
 ---
 
 # 1. Project Identity & Strategic Context
 
-- Repository: `/Users/fortunevieyra/Documents/Github/ai-projects/privacy-first-local-llm`
+- Repository: `<repo>`
 - Branch: `dev`; Phase 3 started from `39126e2` after Phase 2 documentation closeout. The Phase 3
   implementation is committed at `77b87fd9225a74f7f9728d4a7f46588abde1e00c`.
 - Product: **Private Workbench**, a local document/chat/RAG workspace backed by Ollama, Open WebUI,
@@ -25,7 +25,7 @@ alwaysApply: false
   `85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1`.
 - Optional Continue autocomplete: `qwen2.5-coder:1.5b-base`, digest
   `02e0f2817a890a6de385d534465c04c5d0980abddc83615c09e79cee2c094446`.
-- Inactive rollback: `qwen3:4b`; unrelated `tickettune-cpu-smoke:latest` remains preserved.
+- Inactive rollback: `qwen3:4b`; an unrelated foreign model remains preserved.
 
 # 3. Critical Decisions & Reasoning History
 
@@ -92,7 +92,7 @@ alwaysApply: false
 # 7. Established Processes & Effective Patterns
 
 - Every terminal command begins with
-  `/Users/fortunevieyra/.codex/bin/codex-secret-safe-exec.py`; use opaque `--argv-b64` for complex
+  `$HOME/.codex/bin/codex-secret-safe-exec.py`; use opaque `--argv-b64` for complex
   arguments.
 - Never print `.env`, credentials, cookies, prompt/document bodies, generated responses,
   embeddings, or raw HTTP bodies.
@@ -106,8 +106,7 @@ alwaysApply: false
 - Browser speech engines remain outside the container audio-provider boundary.
 - The restore archive was destroyed; no retained/off-host backup was created.
 - Estimated energy is not wall-power measurement, incremental power, cost, or savings.
-- Do not modify `atlas-agent-smoke-atlas-1`, host Uvicorn at `127.0.0.1:8000`, or the unrelated
-  TicketTune model.
+- Do not modify unrelated containers, host listeners, or foreign models.
 
 # 9. Key Artifacts & References
 

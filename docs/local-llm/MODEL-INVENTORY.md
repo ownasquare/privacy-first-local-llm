@@ -37,10 +37,10 @@ Registry size is an upstream/catalog approximation, not exact disk/RAM/VRAM usag
 also includes manifests, shared blobs, quantization/runtime overhead, context/KV cache, and backup
 copies.
 
-The shared container Ollama store also contains an unrelated
-`tickettune-cpu-smoke:latest` model. It is not a required artifact, an acceptance target, or a
-dependency of this project. Preserve that ownership boundary: do not count it as project proof and
-do not delete it during project cleanup.
+The accepted host's shared container Ollama store also contained an unrelated foreign model. It
+was not a required artifact, an acceptance target, or a dependency of this project. Preserve that
+ownership boundary: do not count foreign models as project proof and do not delete them during
+project cleanup.
 
 Official model pages:
 
@@ -110,9 +110,9 @@ schedule automatic deletion and never prune the shared Ollama store broadly. Its
 (about 2.326 GiB); the small license blob is shared. The authoring host had about 171 GiB free when
 the decision was made, so the accepted rollback value outweighed immediate reclamation.
 
-At review time, re-read every exact tag/digest and the effective Open WebUI catalog, preserve
-`tickettune-cpu-smoke:latest`, remove only `qwen3:4b` through the project-managed Ollama service,
-then prove the active chat, embedding, autocomplete, and TicketTune digests are unchanged. Repeat
+At review time, re-read every exact tag/digest and the effective Open WebUI catalog, preserve every
+foreign model, remove only `qwen3:4b` through the project-managed Ollama service, then prove the
+active chat, embedding, autocomplete, and foreign-model digests are unchanged. Repeat
 offline verification plus bounded active-model chat/RAG/citation checks and record actual reclaimed
 bytes. A future removal is a new authorized operation, not part of this acceptance.
 
@@ -148,27 +148,11 @@ forms such as `-cloud` or `:cloud`. `OLLAMA_NO_CLOUD=1` provides runtime support
 The strict privacy audit checks the configured tags; live Ollama inventory confirms what is
 actually installed/used. See the [Ollama FAQ](https://docs.ollama.com/faq).
 
-## Current proof status
+## Dated proof status
 
-On 2026-07-18, the selected instruct chat model, rollback chat model, required embedding model, and
-optional autocomplete model above are present in the selected container Ollama store under Colima
-VZ on `arm64`. Model
-presence and selected metadata are current runtime inventory evidence; they do not prove
-generation, embedding correctness, GPU placement, Open WebUI retrieval/citations, deletion, or
-offline behavior. The container-image repository digests above were read from the local Docker
-store and must be kept synchronized with `config/models.lock.yaml`.
-
-The former `qwen3:4b` browser/citation run remains historical evidence only. The selected instruct
-digest now has current direct generation, fresh browser chat/RAG/citation, absent-fact,
-injection-fixture, cached-offline retrieval, and active-retrieval deletion proof, with
-structured/tagged reasoning absent. Its private native Open WebUI row is active and the stale
-`qwen3:4b` row is inactive; an authenticated refreshed effective-catalog readback contained the
-instruct ID and excluded the retired ID. The old Ollama blob remains cached at the exact rollback
-digest above under the dated retention decision. Phase 3 additionally proved direct browser
-file-chooser ingestion, an isolated encrypted restore, exact-loopback Continue model routing, and
-fresh post-cleanup non-retrieval. Responsive product-home coverage remains recorded separately in
-the Phase 2 product-home record. See
-[`2026-07-17-qwen3-instruct-migration.md`](2026-07-17-qwen3-instruct-migration.md) and
-[`2026-07-17-final-runtime-acceptance.md`](2026-07-17-final-runtime-acceptance.md), plus
-[`2026-07-18-phase-2-product-home.md`](2026-07-18-phase-2-product-home.md) and
-[`2026-07-18-phase-3-acceptance.md`](2026-07-18-phase-3-acceptance.md).
+The selected, embedding, optional autocomplete, and rollback identities were observed on the
+accepted container runtime. Generation, embedding, browser citations, cached-offline behavior,
+Continue routing, and rollback retention are separate evidence layers. See
+[Phase 3 acceptance](2026-07-18-phase-3-acceptance.md),
+[Phase 4 closeout](2026-07-18-phase-4-operational-closeout.md), and the dated model migration
+records for exact host results.

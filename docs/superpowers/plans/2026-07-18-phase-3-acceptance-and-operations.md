@@ -30,10 +30,10 @@
 
 ## Preservation rules
 
-- Every terminal command starts with `/Users/fortunevieyra/.codex/bin/codex-secret-safe-exec.py`.
+- Every terminal command starts with `$HOME/.codex/bin/codex-secret-safe-exec.py`.
 - Use opaque base64 argv for regex, inline code, shell fragments, whitespace-bearing arguments, and metacharacters.
 - Never print `.env`, credentials, cookies, session tokens, prompt/document bodies, embeddings, or raw response bodies.
-- Never stop or modify `atlas-agent-smoke-atlas-1`, the unrelated Uvicorn listener on `127.0.0.1:8000`, or `tickettune-cpu-smoke:latest`.
+- Never stop or modify unrelated containers, host listeners, or foreign models.
 - Never expose Chroma or change the accepted loopback-only publication contract.
 - Do not delete `qwen3:4b` during this run; record an evidence-based retention date unless the user separately authorizes exact removal.
 - Browser finalization is the final browser action. Close temporary tabs and keep only the product-home deliverable.
@@ -61,11 +61,11 @@ Expected: clean `dev`; Phase 2 documentation at HEAD; four project services heal
 
 Run `docker compose -f compose.yaml -f compose.offline.yaml --profile container-ollama ps` and `docker compose -f compose.yaml -f compose.offline.yaml exec -T ollama ollama list`.
 
-Expected: only the relay publishes `127.0.0.1:3000` and `127.0.0.1:11435`; the selected chat, embedding, rollback, and unrelated TicketTune model identities are visible without content bodies.
+Expected: only the relay publishes `127.0.0.1:3000` and `127.0.0.1:11435`; the selected chat, embedding, rollback, and unrelated foreign-model identities are visible without content bodies.
 
 - [x] **Step 3: Create the Phase 3 pre-compaction handoff**
 
-Record the six inventory items, exact branch/commit, running service state, planned destructive boundaries, browser cleanup requirement, and the next executable action. Mirror it through an exact symlink under `/Users/fortunevieyra/Documents/Github/beladed.com/docs/handoffs/`.
+Record the six inventory items, exact branch/commit, running service state, planned destructive boundaries, browser cleanup requirement, and the next executable action. Mirror it through the maintainer's configured external handoff location when required.
 
 ### Task 2: Prove the direct Open WebUI file chooser
 
@@ -109,7 +109,7 @@ Save ignored screenshots under `artifacts/phase3-direct-file-*.png`, containing 
 - [x] **Step 1: Create and attach encrypted staging**
 
 FileVault is off, so plaintext staging is prohibited. Confirm the exact sparsebundle
-`/Users/fortunevieyra/Documents/Github/ai-projects/.privacy-first-local-llm-restore-drill-20260718T102800Z.sparsebundle`
+`<workspace>/.privacy-first-local-llm-restore-drill-20260718T102800Z.sparsebundle`
 and mount `/Volumes/privacy-first-local-llm-restore-drill-20260718T102800Z` do not exist. Create and
 attach a 20 GiB sparse AES-256 APFS bundle with a cryptographically random one-time passphrase held
 by the controller and supplied through standard input. Do not intentionally place it in a file,
@@ -134,7 +134,7 @@ Create the exact mode-restricted root
 `/Volumes/privacy-first-local-llm-restore-drill-20260718T102800Z/project`, then account for the
 Colima VZ file-sharing boundary. The initial `/Volumes` start showed that the VM did not share that
 mount, so stop the exact staging project and remount the same still-encrypted image under
-`/Users/fortunevieyra/Documents/Github/ai-projects/.privacy-first-local-llm-restore-drill-20260718T102800Z-mount`.
+`<workspace>/.privacy-first-local-llm-restore-drill-20260718T102800Z-mount`.
 Use the corresponding `project` root there for the accepted container start. Create and extract the
 source tar only inside that encrypted root, then delete only that source tar.
 Extract the exact validated backup there with the trusted local tar implementation. Confirm `.env`
@@ -160,7 +160,7 @@ its containers/networks are gone, restart the original repository with `make up-
 Delete the preserved unique collection/source and every Phase 3 synthetic chat through active Open
 WebUI. Confirm zero matching collection/chat/file records. After active health and retrieval cleanup
 pass, detach the accepted workspace mount
-`/Users/fortunevieyra/Documents/Github/ai-projects/.privacy-first-local-llm-restore-drill-20260718T102800Z-mount`.
+`<workspace>/.privacy-first-local-llm-restore-drill-20260718T102800Z-mount`.
 If Colima's Virtualization file-sharing process is the sole holder, first prove that no unrelated
 Docker container is running, stop only the active project, stop Colima, and detach normally without
 force. Verify the image is no longer attached, remove only the exact mountpoint and sparsebundle,
@@ -177,8 +177,8 @@ of OS paging/swap/crash state. Retain no plaintext or encrypted drill duplicate.
 - Modify: `config/models.lock.yaml`
 - Modify: `docs/local-llm/QUICKSTART.md`
 - Modify: `docs/local-llm/MODEL-INVENTORY.md`
-- User configuration: `/Users/fortunevieyra/.continue/config.yaml`
-- VS Code settings: `/Users/fortunevieyra/Library/Application Support/Code/User/settings.json`
+- User configuration: `$HOME/.continue/config.yaml`
+- VS Code settings: `$HOME/Library/Application Support/Code/User/settings.json`
 
 - [x] **Step 1: Verify the official install and privacy contract**
 
@@ -194,7 +194,7 @@ Temporarily leave cached-offline mode, start the normal container-Ollama stack, 
 
 - [x] **Step 4: Create the local-only user configuration**
 
-Write `/Users/fortunevieyra/.continue/config.yaml` as mode `0600` with exactly three Ollama providers on `http://127.0.0.1:11435`: selected Qwen chat/edit/apply, Qwen2.5-Coder autocomplete, and EmbeddingGemma embed. Include no API key, remote model block, MCP server, docs crawler, reranker, or cloud provider.
+Write `$HOME/.continue/config.yaml` as mode `0600` with exactly three Ollama providers on `http://127.0.0.1:11435`: selected Qwen chat/edit/apply, Qwen2.5-Coder autocomplete, and EmbeddingGemma embed. Include no API key, remote model block, MCP server, docs crawler, reranker, or cloud provider.
 
 - [x] **Step 5: Disable telemetry and unsolicited AI surfaces**
 

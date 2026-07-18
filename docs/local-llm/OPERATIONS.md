@@ -24,10 +24,12 @@ embeddings, or raw HTTP response bodies.
 ## First initialization
 
 ```bash
-bin/local-llm init
-bin/local-llm doctor
-bin/local-llm privacy --strict
+make first-run
 ```
+
+That target is the supported portable first run. Operators who want to approve each stage may run
+`make init`, `make doctor`, `make privacy`, `make bootstrap`, `make up`, and `make health` in that
+order.
 
 Expected behavior:
 
@@ -45,20 +47,22 @@ Expected behavior:
 
 1. Select `make up`, `make up-host`, `make up-nvidia`, `make up-amd`, or `make up-offline`.
 2. Start only one mode/override combination.
-3. Allow the target to run `bin/local-llm provision-models` after service health. It authenticates
-   only to the loopback WebUI, reads only the configured `CHAT_MODEL`, and creates a private active
-   workspace record when absent. For an existing project-managed record it preserves unrelated
-   metadata and parameters while reconciling `think=false`, `max_tokens=512`, and the exact
-   privacy/RAG capability profile described under Administrator operations. It also makes the
-   selected ID Open WebUI's default and soft-disables stale private/native rows bearing this
-   project's marker; model blobs remain in Ollama.
+3. Allow the target to run `bin/local-llm provision-models` and then
+   `bin/local-llm provision-user` after service health. Model provisioning authenticates only to
+   loopback, reads only the configured `CHAT_MODEL`, and creates or reconciles a private active
+   workspace record. It sets the selected default, persists the exact authenticated-user read
+   grant, and soft-disables stale private/native rows bearing this project's marker; model blobs
+   remain in Ollama. User provisioning creates or confirms the least-privilege daily account,
+   requires `role=user`, disables its call/STT/TTS permissions, and requires the selected model to
+   appear in that account's effective catalog.
 4. Check service state with `make status` for normal modes or `make status-offline` for cached
    offline mode; the latter includes the fixed loopback relay.
 5. Run `make health` for bounded host-loopback checks.
 6. Run `make open` to health-check and open the task-oriented Private Workbench home. Use the direct
    Open WebUI root only when you need its full chat or administration surface.
-7. Confirm the friendly `Workspace` model is selected and still maps to the expected locked local
-   chat model.
+7. Sign in with the standard-account values stored in `.env`. Confirm the friendly `Workspace`
+   model is selected and still maps to the expected locked local chat model. Reserve the
+   administrator account for maintenance.
 
 A healthy HTTP endpoint is not model readiness. After upgrades/restarts, run a real local chat and,
 when knowledge is in scope, a known citation query.
@@ -137,8 +141,10 @@ then re-enter offline mode. Do not silently allow fallback egress when a cached 
 - The generated admin account exists only on a fresh Open WebUI database and is seeded from
   `.env`. Signup remains disabled.
 - Automatic model provisioning keeps `BYPASS_ADMIN_ACCESS_CONTROL=False`. It uses the administrator
-  account as the model-record owner rather than bypassing per-model checks, creates no public
-  access grants, and never registers `EMBEDDING_MODEL` as a chat model. The selected explicit
+  account as the model-record owner rather than bypassing per-model checks, creates no anonymous
+  or public grant, and never registers `EMBEDDING_MODEL` as a chat model. It persists one exact
+  read grant for authenticated users, using Open WebUI's dedicated model-access route when the
+  general model-update route does not retain the ACL. The selected explicit
   Qwen3 Instruct-2507 artifact is non-thinking by design; the managed `think=false` value remains a
   defense-in-depth request control. The default visible response budget stays capped at 512 tokens
   for bounded latency and local resource use. Open WebUI's browser streaming contract remains
@@ -152,11 +158,12 @@ then re-enter offline mode. Do not silently allow fallback egress when a cached 
   capability object with the exact allowlist. Unknown or future capability keys therefore cannot
   remain truthy by inheritance.
 - Every create/update is followed by a fresh exact GET readback covering ID, administrator owner,
-  native/private shape, name, management marker, active state, managed parameters, and the exact
-  capability object. Stale project-managed rows are discovered across both native and paginated
-  custom inventories, soft-disabled with their own readback, and required to disappear from a
-  refreshed authenticated `/api/models` catalog. Unrelated rows and cached Ollama blobs are not
-  removed.
+  native/private shape, name, management marker, active state, managed parameters, access grant,
+  and capability object. Stale project-managed rows are discovered across both native and
+  paginated custom inventories, soft-disabled with their own readback, and required to disappear
+  from a refreshed administrator catalog. User provisioning separately signs in as the daily
+  account and requires its refreshed `/api/models` catalog to contain every selected model.
+  Unrelated rows and cached Ollama blobs are not removed.
 - The command emits only created/updated/existing/retired counts. It never prints credentials, bearer
   tokens, or raw response bodies, and it rejects non-loopback destinations before sending
   credentials. Its HTTP client ignores inherited proxy settings and refuses redirects so local
@@ -170,6 +177,9 @@ then re-enter offline mode. Do not silently allow fallback egress when a cached 
   administrator exception is an accepted, version-specific residual surface; follow the
   voice-control decision below rather than describing the admin chrome as fully decluttered or
   voice as globally disabled.
+- `bin/local-llm provision-user` is idempotent and never rotates an existing account password. If
+  the protected `.env` value no longer matches the stored account, reconcile the password through
+  the supported administrator UI; do not enable signup or bypass access control.
 - Change the administrator password through the supported UI. Keep the local `.env` bootstrap
   value and recovery expectations synchronized under an explicit procedure; do not print either.
 - If that password drifts, services can be healthy while the post-start provisioning command exits

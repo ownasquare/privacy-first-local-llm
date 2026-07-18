@@ -131,7 +131,7 @@ made yet.
 - **Regression prevention:** Exact digest/tag readback and no broad pruning.
 - **Test assurance:** Inventory, effective catalog, chat, embedding, and RAG checks after removal.
 - **Policies used to audit:** Exact-target destructive action and shared-resource preservation.
-- **Adjacent considerations:** Never touch unrelated `tickettune-cpu-smoke:latest`.
+- **Adjacent considerations:** Never touch an unrelated foreign model.
 
 # 1. Project Identity & Strategic Context
 
@@ -198,7 +198,7 @@ network claims. Continue automatically while a safe in-scope next move exists.
 **Confidence: High — current scope is bounded.**
 
 Do not touch `compose.offline.yaml`, the offline relay, Chroma schema, RAG storage, unrelated
-`atlas-agent-smoke-atlas-1`, Uvicorn `127.0.0.1:8000`, or `tickettune-cpu-smoke:latest` unless a
+containers, host listeners, or foreign models unless a
 proven Phase 2 need arises. Do not add remote assets, analytics, hidden network calls, raw response
 logging, a second product backend, or broad feature claims.
 
@@ -231,7 +231,7 @@ logging, a second product backend, or broad feature claims.
 **Confidence: High — mandatory rules.**
 
 Read this snapshot and the previous final handoff first. All terminal commands must begin with
-`/Users/fortunevieyra/.codex/bin/codex-secret-safe-exec.py`; use opaque base64 argv for metacharacters
+`$HOME/.codex/bin/codex-secret-safe-exec.py`; use opaque base64 argv for metacharacters
 or whitespace. Never print secrets, prompts, documents, or raw response bodies. Use browser-first
 frontend proof, preserve unrelated work/resources, refresh documentation before completion, and do
 not stop at a plan while an in-scope implementation step is available.

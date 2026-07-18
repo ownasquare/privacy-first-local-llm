@@ -554,9 +554,7 @@ def _has_exact_managed_access(access_grants: list[object]) -> bool:
     if len(access_grants) != 1 or not isinstance(access_grants[0], dict):
         return False
     grant = access_grants[0]
-    return all(
-        grant.get(key) == value for key, value in MANAGED_MODEL_ACCESS_GRANTS[0].items()
-    )
+    return all(grant.get(key) == value for key, value in MANAGED_MODEL_ACCESS_GRANTS[0].items())
 
 
 def _managed_meta(model_id: str, existing: dict[str, object]) -> dict[str, object]:
@@ -624,10 +622,7 @@ def _retire_stale_record(
         record.meta.get("managed_by") != MANAGED_BY
         or record.user_id != session.user_id
         or record.base_model_id is not None
-        or (
-            bool(record.access_grants)
-            and not _has_exact_managed_access(record.access_grants)
-        )
+        or (bool(record.access_grants) and not _has_exact_managed_access(record.access_grants))
     ):
         raise WebUIProvisionError(
             "Stale project-managed Open WebUI model is not an administrator-owned "

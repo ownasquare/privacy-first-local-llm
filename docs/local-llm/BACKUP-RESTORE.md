@@ -113,7 +113,7 @@ over the active path.
 - FileVault was disabled on the test host, so a plaintext staging directory under
   `/private/tmp` was rejected. The operator instead created a one-time AES-256 encrypted APFS
   sparse bundle at
-  `/Users/fortunevieyra/Documents/Github/ai-projects/.privacy-first-local-llm-restore-drill-20260718T102800Z.sparsebundle`.
+  `<workspace>/.privacy-first-local-llm-restore-drill-20260718T102800Z.sparsebundle`.
   Its random 48-byte secret was held by the controller and supplied to `hdiutil` over standard
   input. The workflow did not intentionally write it to a file, argument, environment value, log,
   stdout, or stderr; this does not prove absence from OS paging, swap, or crash state.
@@ -149,7 +149,7 @@ was a staging mount-boundary failure, not evidence of archive corruption. The ex
 was stopped before retrying.
 
 The same still-encrypted image was then remounted under Colima's shared workspace at
-`/Users/fortunevieyra/Documents/Github/ai-projects/.privacy-first-local-llm-restore-drill-20260718T102800Z-mount`.
+`<workspace>/.privacy-first-local-llm-restore-drill-20260718T102800Z-mount`.
 The corrected mount remained current-user-owned and mode `0700`, and
 `hdiutil info -plist` again reported `image-encrypted=true`.
 

@@ -63,9 +63,7 @@ def test_continue_discovery_selects_only_extension_host_with_loaded_code(tmp_pat
         calls.append(command)
         if command[2] == "220":
             raise TimeoutError
-        extension = (
-            tmp_path / ".vscode/extensions/Continue.continue-1.2.22/out/extension.js"
-        )
+        extension = tmp_path / ".vscode/extensions/Continue.continue-1.2.22/out/extension.js"
         return Completed(f"p{command[2]}\nn{extension}\n")
 
     assert discover_vscode_continue_extension_hosts(
@@ -73,6 +71,7 @@ def test_continue_discovery_selects_only_extension_host_with_loaded_code(tmp_pat
         cwd_runner=runner,
     ) == (BundleProcess(pid=120, role="extension_host"),)
     assert [command[2] for command in calls] == ["120", "220"]
+
 
 def test_parser_reduces_current_macos_rows_without_retaining_endpoints() -> None:
     processes = (BundleProcess(pid=120, role="vscode_main"),)

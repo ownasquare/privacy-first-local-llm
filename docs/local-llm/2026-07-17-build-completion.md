@@ -1,7 +1,7 @@
 # Privacy-First Local LLM Workbench — Build Completion
 
 Date: 2026-07-17 (America/Los_Angeles)
-Repository: `/Users/fortunevieyra/Documents/Github/ai-projects/privacy-first-local-llm`
+Repository: `<repo>`
 Branch: `dev`
 Accepted implementation commit: `f120b36a89d96e24f738f03c7b3fc844cc89f7c3`
 
@@ -149,8 +149,8 @@ All eleven were confirmed resolved. The settled independent review found no rema
 - Required model digests were observed from the selected container Ollama store, and all three
   pinned image repository digests were read from the local Docker store. Keep those identities
   synchronized with `config/models.lock.yaml`.
-- The same shared Ollama store contains an unrelated `tickettune-cpu-smoke:latest` model. It is not
-  required project state and must not be counted as acceptance evidence or deleted by this work.
+- The same shared Ollama store contains an unrelated foreign model. It is not required project
+  state and must not be counted as acceptance evidence or deleted by this work.
 
 ## Optional follow-up sequence
 

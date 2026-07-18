@@ -9,13 +9,22 @@ VERIFIER_IMAGE_REPOSITORY := privacy-first-local-llm-verifier
 VERIFIER_SOURCE_LABEL := io.local-llm.verifier-source-sha256
 BASE := -f compose.yaml
 
-.PHONY: help init doctor privacy cost benchmark open provision-user observe-continue-egress sync lint format test check config \
+.PHONY: help first-run init doctor privacy cost benchmark open provision-user observe-continue-egress sync lint format test check config \
 	bootstrap up up-host up-offline up-nvidia up-amd verify health status logs \
 	status-offline logs-offline \
 	verify-host verify-offline verify-offline-identity verify-offline-egress down backup restore-check
 
 help: ## Show the supported project commands.
 	@awk 'BEGIN {FS = ":.*## "; printf "Privacy-First Local LLM Workbench\n\n"} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+first-run: ## Prepare and start the portable local stack for the first time.
+	$(MAKE) init
+	$(MAKE) doctor
+	$(MAKE) privacy
+	$(MAKE) bootstrap
+	$(MAKE) up
+	$(MAKE) health
+	@printf '%s\n' 'Ready. Run make open, then sign in with the local daily-user values stored in .env.'
 
 init: ## Generate an untracked .env with private local credentials.
 	$(CLI) init

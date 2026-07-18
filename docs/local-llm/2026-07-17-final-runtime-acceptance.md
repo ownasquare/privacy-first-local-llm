@@ -1,7 +1,7 @@
 # Final Local Runtime Acceptance
 
 Date: 2026-07-17 (America/Los_Angeles)
-Repository: `/Users/fortunevieyra/Documents/Github/ai-projects/privacy-first-local-llm`
+Repository: `<repo>`
 Branch: `dev`
 
 ## Outcome

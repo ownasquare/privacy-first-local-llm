@@ -143,10 +143,16 @@ the normal-mode `make status` and `make logs` targets do not resolve the offline
 
 ## Vulnerability reporting
 
-For a vulnerability in this project, stop affected services, preserve only redacted evidence,
-and report the exact file/version, reproduction steps, impact, and proposed containment to the
-repository owner through a private channel. Do not open a public report containing documents,
-prompts, `.env`, chat records, model metadata, backup manifests, or host details.
+Before making the repository public, its owner must enable
+[GitHub Private Vulnerability Reporting](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository)
+and subscribe to security notifications. After it is enabled, use **Security → Advisories → Report
+a vulnerability**. If that button is absent, the private channel is not configured; do not post
+technical details publicly.
+
+For a vulnerability in this project, stop affected services, preserve only redacted evidence, and
+privately report the exact file/version, reproduction steps, impact, and proposed containment. Do
+not include documents, prompts, `.env`, chat records, model metadata, backup manifests, or host
+details in a public issue.
 
 For an upstream vulnerability, also use the vendor's official security channel:
 

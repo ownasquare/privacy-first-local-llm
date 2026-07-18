@@ -7,9 +7,6 @@ ingestion, chunking, retrieval, prompt assembly, and citations. Ollama owns loca
 embedding inference. Chroma is Open WebUI's internal HTTP vector store. Do not introduce a second
 RAG schema or cloud dependency without an explicit architecture decision.
 
-The durable home rules in `/Users/fortunevieyra/AGENTS.md` and
-`/Users/fortunevieyra/.codex/CODEX_SELF_LEARNING_SYSTEM.md` also apply.
-
 ## Invariants
 
 - Keep the lock set explicit: Ollama `0.32.1`, Open WebUI `v0.10.2`, and Chroma `1.5.9` until an
@@ -49,14 +46,15 @@ Always report these layers separately:
 1. **Source-level**: unit/contract tests, lint/format, static privacy audit, and resolved Compose.
 2. **Live runtime**: real local service health, Ollama chat/embed, and Chroma round trip.
 3. **Browser/citation**: real Open WebUI ingestion, retrieval, visible source/citation, deletion,
-   and prompt-injection behavior. The accepted run used Add text; file-picker upload is separate.
+   and prompt-injection behavior. The accepted fixture run used the direct Markdown file picker;
+   other formats and browser-extension upload permissions are separate claims.
 4. **Offline network**: resolved offline topology, source-current cached verifier, relay loopback
    access, and separate failed public-IP probes from Open WebUI and the relay.
 
 A source-level pass is not live runtime proof. The component verifier is not Open WebUI
-black-box citation proof. Current browser proof may use real Add-text ingestion; direct file-picker
-upload remains a separate claim until it is exercised. Offline app isolation is not a universal
-relay, LAN, host, or workstation firewall claim. A localhost screenshot is not production proof.
+black-box citation proof. One accepted fixture and browser does not establish every file format or
+browser integration. Offline app isolation is not a universal relay, LAN, host, or workstation
+firewall claim. A localhost screenshot is not production proof.
 If Docker, Ollama, browser, or models are absent, say `not run`; never turn absence into a pass.
 
 For React/browser E2E work, use Playwright only. Cypress is reserved for React component tests and
@@ -71,8 +69,8 @@ must never be added or run for E2E.
 4. Run the smallest focused tests, then the complete source suite.
 5. Run live and browser layers only when prerequisites exist and label their data/runtime scope.
 6. Update `docs/local-llm/` and the required completion record for every execution change.
-7. Before closing a completed execution thread, create the required `.mdc` handoff package under
-   `docs/handoffs/` using the home post-chat rule.
+7. Record durable completion evidence under `docs/local-llm/` without credentials, private paths,
+   prompts, documents, or host-specific identifiers.
 
 ## Documentation rules
 

@@ -80,7 +80,7 @@ decision only during a reviewed Open WebUI upgrade.
 ## 4. Optional Continue integration
 
 The real Visual Studio Code application contains `continue.continue@1.2.22`; the Cursor-resolving
-`/usr/local/bin/code` alias was not used. `/Users/fortunevieyra/.continue/config.yaml` is mode
+`/usr/local/bin/code` alias was not used. `$HOME/.continue/config.yaml` is mode
 `0600` and defines exactly three Ollama model/provider blocks at `http://127.0.0.1:11435`:
 
 - selected Qwen for chat/edit/apply;
@@ -144,8 +144,8 @@ Retain exact inactive rollback `qwen3:4b` digest
 
 The registry size is 2,497,293,931 bytes; unique reclaimable blobs are 2,497,282,593 bytes (about
 2.326 GiB). The host had about 171 GiB free, while the accepted restore drill increased the value
-of a short rollback window. Any later removal must target only `qwen3:4b`, preserve the unrelated
-TicketTune model and every active digest, re-read the effective Open WebUI catalog, and repeat
+of a short rollback window. Any later removal must target only `qwen3:4b`, preserve every
+unrelated foreign model and active digest, re-read the effective Open WebUI catalog, and repeat
 offline plus chat/RAG/citation proof. Broad model-store pruning is prohibited.
 
 ## Validation report

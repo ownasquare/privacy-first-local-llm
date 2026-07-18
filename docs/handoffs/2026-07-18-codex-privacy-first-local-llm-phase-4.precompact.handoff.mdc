@@ -1,0 +1,128 @@
+---
+description: Phase 4 operational closeout continuation state for the Privacy-First Local LLM Workbench
+globs: privacy-first-local-llm/**
+alwaysApply: false
+---
+
+# 1. Project Identity & Strategic Context
+
+- Repository: `<repo>`
+- Branch: `dev`, starting clean at Phase 3 documentation commit `871aad15d4fe1c7871b047a79202f0417cedc2e1`.
+- Product: **Private Workbench**, a task-oriented local chat/document/RAG workspace using Ollama,
+  Open WebUI, local embeddings, and Chroma.
+- Phase 4 objective: execute every actionable Phase 3 next item without weakening local/privacy
+  boundaries and identify any genuinely external dependency.
+
+# 2. Current System State & Architecture Map
+
+- Active mode: cached-offline container Ollama through base plus `compose.offline.yaml`.
+- Four project services are healthy; only the relay publishes `127.0.0.1:3000` and
+  `127.0.0.1:11435`.
+- Current Open WebUI database contains one administrator and no standard user.
+- Continue 1.2.22 points its three local roles at `127.0.0.1:11435`; VS Code is now 1.129.1.
+- Selected, embedding, optional autocomplete, rollback, and unrelated foreign models remain
+  present with the Phase 3 digests.
+
+# 3. Critical Decisions & Reasoning History
+
+- Standard daily use will be implemented as a real Open WebUI `user` account, not CSS/DOM hiding.
+- Continue traffic will be observed with unprivileged metadata-only `nettop`; `tcpdump` is rejected
+  because BPF capture needs elevation. The claim remains bounded to the observed PID/version/window.
+- `<external-volume>` is a physical external disk but is unencrypted. The retained backup must live
+  only inside an AES-256 sparse bundle, never directly on the volume filesystem.
+- Recovery passphrase custody will use the login Keychain without argv/env/file/log exposure. This
+  is explicitly host-Keychain-dependent and does not prove recovery after total host/keychain loss.
+- Rollback `qwen3:4b` is preserved before 2026-08-18. The future automation may recommend but never
+  delete.
+- No calibrated wall meter/UPS telemetry was identified. Wall power remains externally blocked;
+  `powermetrics` and the 140 W adapter nameplate are not substitutes.
+
+# 4. Recent Work & Iteration Log
+
+- Read the durable Phase 3 handoff and created the Phase 4 plan at
+  `docs/superpowers/plans/2026-07-18-phase-4-operational-closeout.md`.
+- Verified A500 UUID `4F1170DD-01A4-4434-A678-CA9A6C6CAAEE`, roughly 257 GiB free, writable,
+  physical/external, and unencrypted. A256 was rejected as primary because it has only about 26 GiB
+  free and is also unencrypted.
+- Verified exact future sparsebundle/mount/Keychain service names are currently collision-free.
+- Verified `nettop` is unprivileged and metadata-only; raw rows must remain in memory and be discarded.
+- Verified the rollback review is 31 days away, free space is about 159.744 GiB, and the exact model
+  would reclaim only about 2.326 GiB.
+
+# 5. Testing, Validation & Quality Framework
+
+- TDD is required for configuration generation, user provisioning, permission readback, nettop
+  parsing, endpoint classification, PID stability, artifact redaction, and mode restrictions.
+- Runtime proof must keep active cached-offline health separate from external restore staging.
+- Standard-user browser proof must confirm role/permissions and preserve administrator maintenance.
+- Backup proof must include exact device/encryption, checksum/manifest, full isolated application
+  restore, cleanup, active recovery, and retained-generation readback.
+- Validation labels must include environment, scope, data integrity, fixtures, production status,
+  localhost integrity, warning triage, and warning suppression.
+
+# 6. Debugging History & Failure Modes
+
+- Phase 3 `/Volumes` staging failed because Colima VZ did not share that mount. The Phase 4 encrypted
+  image must attach beneath the VM-shared `ai-projects` path while its backing sparsebundle remains
+  on A500.
+- Open WebUI administrators bypass ordinary-user audio/call flags. Only a standard-user session can
+  prove the intended quieter surface.
+- Continue shares a Code Helper extension host. Stable PIDs and zero non-loopback deltas are required,
+  but attribution remains bounded rather than packet-level proof.
+- A retained encrypted archive without recoverable key custody is not durable recovery. The chosen
+  Keychain-only boundary must remain explicit.
+
+# 7. Established Processes & Effective Patterns
+
+- Every terminal command begins with
+  `$HOME/.codex/bin/codex-secret-safe-exec.py`; complex argv uses `--argv-b64`.
+- Never print `.env`, credentials, tokens, cookies, prompt/document/generated bodies, embeddings,
+  raw HTTP bodies, packet bodies, raw nettop rows, or recovery passphrases.
+- Use exact project/device/volume/model/account targets and confirm them immediately before mutation.
+- Use regular Playwright only when the in-app Browser lacks the required feature; keep Browser tab
+  finalization as the final browser action.
+
+# 8. Risks, Technical Debt & Strict Preservation Rules
+
+- Do not delete `qwen3:4b` before the date gate or touch any foreign model.
+- Do not write plaintext backup material directly to A500/A256.
+- Do not force-detach encrypted images or stop Colima before proving no unrelated Docker workload.
+- Do not report Keychain-only custody as total-host-loss recovery.
+- Do not elevate for packet capture or rename estimated energy as measured wall power.
+- Preserve unrelated containers, host listeners, user-owned apps,
+  and unrelated browser/editor sessions.
+
+# 9. Key Artifacts & References
+
+- Plan: `docs/superpowers/plans/2026-07-18-phase-4-operational-closeout.md`
+- Durable handoff: `docs/handoffs/2026-07-17-codex-privacy-first-local-llm.handoff.mdc`
+- Phase 3 record: `docs/local-llm/2026-07-18-phase-3-acceptance.md`
+- Restore runbook: `docs/local-llm/BACKUP-RESTORE.md`
+- Continue operations: `docs/local-llm/OPERATIONS.md`
+- Model retention: `config/models.lock.yaml`, `docs/local-llm/MODEL-INVENTORY.md`
+- Cost boundary: `docs/local-llm/COST-PRIVACY.md`
+
+# 10. Next Steps & Prioritized Backlog
+
+1. Implement/test/provision the standard daily-use account.
+2. Implement/test/run the bounded Continue `nettop` observation.
+3. Create, restore, clean, detach, and retain the encrypted A500 generation.
+4. Schedule the non-destructive 2026-08-18 rollback review.
+5. Record the wall-meter blocker, validate everything, audit, commit, release resources, and refresh
+   the durable handoff.
+
+# 11. Continuation & Working Style Instructions
+
+- Resume from this file and the Phase 4 plan; do not replay Phase 3 chooser/restore discovery.
+- Prefer productized operator commands and redaction-safe artifacts over one-off opaque steps.
+- Keep implementation, active runtime, external restore, browser identity, host traffic, automation,
+  and physical-instrument evidence as separate layers.
+- Fix every P0-P2 independent-review finding before closeout.
+
+# 12. Confidence & Freshness Assessment
+
+- High confidence: clean Phase 3 baseline, active runtime, exact model/date policy, external target
+  suitability under encryption, standard-user API route, and unprivileged nettop availability.
+- Bounded: Keychain-only recovery credential custody and sampled shared-process Continue attribution.
+- Blocked external hardware: calibrated wall-power measurement.
+- Freshness: discovery and plan created on 2026-07-18; implementation/runtime mutations not yet run.

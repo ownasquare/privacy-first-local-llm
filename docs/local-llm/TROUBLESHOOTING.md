@@ -69,12 +69,18 @@ Rerun `bin/local-llm init` without force and resolve configuration with `docker 
 
 ## Login fails on a fresh install
 
-Open WebUI creates the admin only when no users exist and both bootstrap admin values are present.
-Use `WEBUI_ADMIN_EMAIL` from `.env` (default `admin@local.invalid`) and the generated local password.
-Do not create a second database or enable public signup to work around login.
+Use the daily-account values `WEBUI_STANDARD_USER_EMAIL` and `WEBUI_STANDARD_USER_PASSWORD` from
+the private `.env` for normal chat and document work. Every supported start target runs
+`bin/local-llm provision-user`; run it directly if account provisioning was interrupted. A
+successful command reports only `created`, `role=user`, and disabled call/STT/TTS states.
+
+Open WebUI creates the administrator only when no users exist and both bootstrap administrator
+values are present. Use `WEBUI_ADMIN_EMAIL` only for maintenance. Do not create a second database,
+enable public signup, or enable the administrator access-control bypass to work around login.
 
 If `data/open-webui/` is not fresh, changing bootstrap variables does not rewrite the existing
-account. Use the supported UI recovery path or restore a validated backup. Remember that
+account. The provisioner does not rotate an existing daily-user password. Use the supported
+administrator UI recovery path or restore a validated backup. Remember that
 `ENABLE_PERSISTENT_CONFIG=False` makes Compose/environment configuration authoritative on restart.
 
 ## Open WebUI shows no models
@@ -89,6 +95,13 @@ account. Use the supported UI recovery path or restore a validated backup. Remem
 
 Container and native Ollama have different model stores. A model downloaded into one is not
 automatically present in the other.
+
+If the administrator sees **Workspace** but the daily account does not, run
+`bin/local-llm provision-models` and then `bin/local-llm provision-user`. The first command persists
+and reads back the exact authenticated-user model grant, using Open WebUI's dedicated access route
+when necessary. The second signs in as the standard account and requires the selected ID in its
+effective model catalog. Do not replace that check by using the administrator for daily work,
+making the model anonymous, or enabling `BYPASS_ADMIN_ACCESS_CONTROL`.
 
 ## A fresh chat selects the old `qwen3:4b` model
 
