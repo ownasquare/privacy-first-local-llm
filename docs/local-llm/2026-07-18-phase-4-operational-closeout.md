@@ -226,5 +226,8 @@ deployment, or cloud-provider validation is claimed.
   desktop, tablet, mobile, light, and dark states.
 - Live cached-offline: four healthy services, successful health/component verifier, and deliberate
   public-IP denial for both Open WebUI and the loopback relay.
+- Final readback recovery: an Open WebUI SQLite disk-I/O state caused HTTP 500 authentication;
+  restarting only Open WebUI restored health, exact model idempotency, daily-account readback, the
+  component verifier, and both public-IP denial probes without deleting application data.
 - External-only remainder: calibrated three-trial wall measurement remains `not_run`; estimated
   energy has not been relabeled as measured power.

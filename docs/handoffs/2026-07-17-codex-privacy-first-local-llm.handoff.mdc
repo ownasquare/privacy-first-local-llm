@@ -176,8 +176,9 @@ are progressively disclosed in operator documentation rather than foregrounded i
 - A stale local writer repeatedly reverted README, Makefile, Quickstart, and source/test changes
   while unlocked. Atomic staging plus `uchg` stopped the regression. Do not broadly kill editor or
   automation processes; release only a positively identified writer.
-- A Colima restart left Open WebUI reporting a SQLite disk I/O error; restarting only Open WebUI
-  restored health without deleting data.
+- Open WebUI twice entered a SQLite disk-I/O state that caused HTTP 500 authentication while its
+  health route still answered. Restarting only Open WebUI restored model/user readback and offline
+  verification without deleting data; the bounded recovery is now in `TROUBLESHOOTING.md`.
 - Empty Open WebUI ACL readback was incorrectly treated as compatibility success; standard users
   could not see the model. Dedicated ACL persistence and daily-user catalog verification fixed it.
 - Tooltip Escape initially left the focus-visible presentation onscreen; explicit dismissed state

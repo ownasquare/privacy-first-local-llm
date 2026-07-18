@@ -30,12 +30,9 @@ meet the offline topology contract for `gw_priority` and `!reset`; do not edit t
 to make configuration rendering pass. Doctor returns exit `2` for missing or incompatible required
 runtime prerequisites, distinct from exit `1` for a source/configuration defect.
 
-Install/start only the prerequisite required by the selected mode, rerun `doctor`, then run the
-source and live layers separately. On the authoring host as of 2026-07-17, Docker is available
-through Colima VZ and the native Ollama CLI is installed, but the selected baseline is
-all-container Ollama. Docker Desktop terms were not accepted and Docker Desktop is not used. If
-`doctor` reports either prerequisite missing now, treat that as new runtime drift rather than the
-expected host state. Live and browser proof still require their own acceptance runs.
+Install or start only the prerequisite required by the selected mode, rerun `doctor`, then run the
+source and live layers separately. A passing diagnostic does not replace live health or browser
+acceptance.
 
 ## `.env` is missing or contains `GENERATE_...`
 
@@ -66,6 +63,26 @@ Rerun `bin/local-llm init` without force and resolve configuration with `docker 
 5. Confirm the pinned image exists locally in offline mode.
 6. After an upgrade, review Open WebUI's release notes/database migration compatibility and do not
    delete the data directory as a first response.
+
+## Login returns HTTP 500 and logs show a SQLite disk I/O error
+
+Confirm the error in bounded Open WebUI logs, check available host/runtime storage, and confirm
+`data/open-webui/` remains writable. If the other project services are healthy, restart only Open
+WebUI for the active mode:
+
+```bash
+# Portable or GPU mode
+docker compose -f compose.yaml restart open-webui
+
+# Cached-offline mode
+docker compose -f compose.yaml -f compose.offline.yaml restart open-webui
+```
+
+Wait for `make health` to pass, then run `bin/local-llm provision-models` twice and
+`make provision-user`. The second model run should report `updated=0` and `existing=1`; the daily
+account must report `role=user call=off stt=off tts=off`. If the I/O error returns, stop writes,
+preserve a redacted diagnostic, validate storage/runtime health, and take a backup before deeper
+repair. Do not delete or replace the SQLite database as a shortcut.
 
 ## Login fails on a fresh install
 
