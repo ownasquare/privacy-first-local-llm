@@ -1,5 +1,5 @@
 schema_version: 1
-reviewed_on: 2026-07-17
+reviewed_on: 2026-07-18
 
 containers:
   ollama:
@@ -26,6 +26,7 @@ models:
     roles:
       - chat
       - edit
+      - apply
   embedding:
     tag: embeddinggemma
     registry_size_gb: 0.622
@@ -33,6 +34,14 @@ models:
     digest_status: verified_on_current_host
     roles:
       - retrieval_embedding
+  autocomplete:
+    tag: qwen2.5-coder:1.5b-base
+    registry_size_gb: 0.986
+    registry_size_bytes: 986060385
+    content_digest: sha256:02e0f2817a890a6de385d534465c04c5d0980abddc83615c09e79cee2c094446
+    digest_status: verified_on_current_host
+    roles:
+      - autocomplete
 
 rollback_models:
   chat_thinking:
@@ -41,6 +50,10 @@ rollback_models:
     registry_size_bytes: 2497293931
     content_digest: sha256:359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7
     digest_status: cached_on_current_host_not_selected
+    retain_through: 2026-08-17
+    review_on_or_after: 2026-08-18
+    unique_reclaimable_bytes: 2497282593
+    deletion_policy: manual_exact_tag_only
     roles:
       - rollback_chat
 

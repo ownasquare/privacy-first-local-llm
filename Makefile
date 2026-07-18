@@ -9,7 +9,7 @@ VERIFIER_IMAGE_REPOSITORY := privacy-first-local-llm-verifier
 VERIFIER_SOURCE_LABEL := io.local-llm.verifier-source-sha256
 BASE := -f compose.yaml
 
-.PHONY: help init doctor privacy cost open sync lint format test check config \
+.PHONY: help init doctor privacy cost benchmark open sync lint format test check config \
 	bootstrap up up-host up-offline up-nvidia up-amd verify health status logs \
 	status-offline logs-offline \
 	verify-host verify-offline verify-offline-identity verify-offline-egress down backup restore-check
@@ -28,6 +28,9 @@ privacy: ## Enforce the static local-only privacy contract.
 
 cost: ## Estimate monthly local cost and a user-supplied cloud comparison.
 	$(CLI) cost
+
+benchmark: ## Measure a fixed public synthetic workload and estimate active energy.
+	$(CLI) benchmark --runs 3 --output-tokens 96 --estimated-active-watts 80 --artifact artifacts/performance-baseline.json
 
 sync: ## Install the locked development dependencies with uv.
 	$(UV) sync --frozen --group dev

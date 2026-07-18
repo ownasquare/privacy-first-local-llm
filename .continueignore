@@ -1,0 +1,62 @@
+# Local credentials and private configuration
+.env*
+*.env
+*.env.*
+!.env.example
+!.env*.example
+!*.env.example
+!*.env.*.example
+secrets/
+credentials/
+.aws/
+.ssh/
+.netrc
+.npmrc
+.pypirc
+credentials.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.kdbx
+*.tfvars
+*.tfstate
+*.tfstate.*
+
+# Private application data and recovery material
+/data/
+/state/
+/backups/
+/knowledge/inbox/
+*.sqlite
+*.sqlite3
+*.db
+
+# Generated proof, test output, and logs
+/artifacts/
+/test-results/
+/playwright-report/
+*.log
+.coverage
+/htmlcov/
+
+# Dependency and tool caches
+/.git/
+/.venv/
+/venv/
+node_modules/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.cache/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Build output and editor metadata
+/build/
+/dist/
+.DS_Store
+.idea/
+.vscode/

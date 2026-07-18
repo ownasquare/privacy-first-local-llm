@@ -1,4 +1,7 @@
 from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
 
 from local_llm_ops import cli
 from local_llm_ops.cli import main
@@ -208,3 +211,88 @@ def test_open_reports_a_safe_manual_url_when_browser_launch_fails(
     assert main(["--root", str(tmp_path), "open"]) == 1
     output = capsys.readouterr().err
     assert "http://127.0.0.1:3000/static/workbench/index.html" in output
+
+
+def test_benchmark_routes_fixed_local_configuration_and_redacts_output(
+    tmp_path: Path, capsys: object, monkeypatch: object
+) -> None:
+    write_example(tmp_path)
+    (tmp_path / ".env").write_text(
+        "BIND_ADDRESS=127.0.0.1\n"
+        "OLLAMA_PORT=11435\n"
+        "CHAT_MODEL=qwen3:4b-instruct-2507-q4_K_M\n"
+        "OLLAMA_CONTEXT_LENGTH=8192\n"
+        "COMPOSE_PROJECT_NAME=privacy-first-local-llm\n"
+        "PRIVATE_MARKER=do-not-print-benchmark\n",
+        encoding="utf-8",
+    )
+    captured: dict[str, object] = {}
+    report = SimpleNamespace(
+        measured_runs=3,
+        median_latency_ms=1234.5,
+        p95_latency_ms=1456.7,
+        median_output_tokens_per_second=17.25,
+        peak_observed_service_memory_mib=512.5,
+        estimated_watt_hours=0.0823,
+    )
+
+    def fake_run_benchmark(**options: object) -> object:
+        captured.update(options)
+        return report
+
+    written: list[tuple[object, Path]] = []
+    monkeypatch.setattr(cli, "run_benchmark", fake_run_benchmark)
+    monkeypatch.setattr(
+        cli,
+        "write_benchmark_artifact",
+        lambda value, path: written.append((value, path)),
+    )
+    monkeypatch.setattr(cli, "observe_project_service_memory", lambda **_options: 512 * 1024)
+
+    assert (
+        main(
+            [
+                "--root",
+                str(tmp_path),
+                "benchmark",
+                "--runs",
+                "3",
+                "--output-tokens",
+                "96",
+                "--estimated-active-watts",
+                "80",
+                "--artifact",
+                "artifacts/performance.json",
+            ]
+        )
+        == 0
+    )
+
+    assert captured["base_url"] == "http://127.0.0.1:11435"
+    assert captured["model"] == "qwen3:4b-instruct-2507-q4_K_M"
+    assert captured["context_tokens"] == 8192
+    assert captured["runs"] == 3
+    assert captured["output_tokens"] == 96
+    assert captured["estimated_active_watts"] == 80.0
+    assert callable(captured["memory_observer"])
+    assert written == [(report, tmp_path / "artifacts/performance.json")]
+    output = capsys.readouterr().out
+    for label in (
+        "Measured runs: 3",
+        "Median latency: 1234.500 ms",
+        "P95 latency: 1456.700 ms",
+        "Median output rate: 17.250 tokens/s",
+        "Peak observed service memory: 512.500 MiB",
+        "Estimated energy: 0.082300 Wh (estimated, not measured)",
+        "Artifact: artifacts/performance.json",
+    ):
+        assert label in output
+    assert "do-not-print-benchmark" not in output
+    assert "qwen3" not in output
+
+
+def test_benchmark_requires_explicit_energy_assumption(tmp_path: Path) -> None:
+    write_example(tmp_path)
+
+    with pytest.raises(SystemExit):
+        main(["--root", str(tmp_path), "benchmark"])

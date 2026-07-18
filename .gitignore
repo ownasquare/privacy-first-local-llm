@@ -14,9 +14,9 @@ dist/
 data/
 backups/*.tar.gz
 backups/*.json
-artifacts/*.json
-artifacts/*.md
-artifacts/*.png
+artifacts/**
+test-results/
+playwright-report/
 knowledge/inbox/*
 state/*
 

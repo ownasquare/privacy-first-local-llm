@@ -12,6 +12,13 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from local_llm_ops.backup import BackupError, create_backup, validate_restore
+from local_llm_ops.benchmark import (
+    BenchmarkError,
+    benchmark_artifact_path,
+    observe_project_service_memory,
+    run_benchmark,
+    write_benchmark_artifact,
+)
 from local_llm_ops.config import ConfigError, get_int, get_text, load_project_values
 from local_llm_ops.cost import calculate_costs
 from local_llm_ops.health import check_services
@@ -83,6 +90,17 @@ def _parser() -> argparse.ArgumentParser:
         "restore-check", help="Validate a backup without extracting it"
     )
     restore_parser.add_argument("archive", type=Path)
+
+    benchmark_parser = subparsers.add_parser(
+        "benchmark", help="Measure a fixed synthetic workload on loopback Ollama"
+    )
+    benchmark_parser.add_argument("--runs", type=int, default=3)
+    benchmark_parser.add_argument("--output-tokens", type=int, default=96)
+    benchmark_parser.add_argument("--estimated-active-watts", type=float, required=True)
+    benchmark_parser.add_argument(
+        "--artifact", type=Path, default=Path("artifacts/performance-baseline.json")
+    )
+    benchmark_parser.add_argument("--timeout", type=float, default=300.0)
     return parser
 
 
@@ -344,6 +362,41 @@ def _restore_check(archive: Path) -> int:
     return 0
 
 
+def _benchmark(root: Path, options: argparse.Namespace) -> int:
+    values = load_project_values(root)
+    bind_address = get_text(values, "BIND_ADDRESS", default="127.0.0.1")
+    if bind_address != "127.0.0.1":
+        raise ConfigError("Benchmarking requires the supported IPv4 loopback bind")
+    port = get_int(values, "OLLAMA_PORT", default=11434, minimum=1, maximum=65535)
+    project_name = get_text(values, "COMPOSE_PROJECT_NAME", default="privacy-first-local-llm")
+    report = run_benchmark(
+        base_url=f"http://127.0.0.1:{port}",
+        model=get_text(values, "CHAT_MODEL"),
+        runs=options.runs,
+        output_tokens=options.output_tokens,
+        context_tokens=get_int(
+            values, "OLLAMA_CONTEXT_LENGTH", default=8192, minimum=128, maximum=1_048_576
+        ),
+        estimated_active_watts=options.estimated_active_watts,
+        timeout=options.timeout,
+        memory_observer=lambda: observe_project_service_memory(project_name=project_name),
+    )
+    artifact = benchmark_artifact_path(root=root, requested=options.artifact)
+    write_benchmark_artifact(report, artifact)
+
+    print(f"Measured runs: {report.measured_runs}")
+    print(f"Median latency: {report.median_latency_ms:.3f} ms")
+    print(f"P95 latency: {report.p95_latency_ms:.3f} ms")
+    print(f"Median output rate: {report.median_output_tokens_per_second:.3f} tokens/s")
+    if report.peak_observed_service_memory_mib is None:
+        print("Peak observed service memory: unavailable")
+    else:
+        print(f"Peak observed service memory: {report.peak_observed_service_memory_mib:.3f} MiB")
+    print(f"Estimated energy: {report.estimated_watt_hours:.6f} Wh (estimated, not measured)")
+    print(f"Artifact: {_display_path(artifact, root)}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Route a command and return a process-compatible status code."""
 
@@ -373,7 +426,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _backup(root, output_dir=options.output_dir)
         if options.command == "restore-check":
             return _restore_check(options.archive)
-    except (BackupError, ConfigError, OSError, ValueError, WebUIProvisionError) as exc:
+        if options.command == "benchmark":
+            return _benchmark(root, options)
+    except (
+        BackupError,
+        BenchmarkError,
+        ConfigError,
+        OSError,
+        ValueError,
+        WebUIProvisionError,
+    ) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     raise AssertionError("argparse accepted an unknown command")

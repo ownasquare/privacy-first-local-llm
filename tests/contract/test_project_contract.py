@@ -18,7 +18,9 @@ def test_required_project_surfaces_exist() -> None:
         "Makefile",
         "bin/local-llm",
         "bin/verifier-source-sha256",
+        ".continueignore",
         ".continue/config.yaml.example",
+        "src/local_llm_ops/benchmark.py",
         "docs/local-llm/ARCHITECTURE.md",
         "docs/local-llm/QUICKSTART.md",
         "docs/local-llm/PRIVACY-THREAT-MODEL.md",
@@ -57,6 +59,7 @@ def test_sensitive_runtime_inputs_are_ignored(tmp_path: Path) -> None:
         "knowledge/inbox/private.pdf",
         "state/runtime.json",
         "state/manifests/runtime.json",
+        "artifacts/performance-baseline.json",
     )
     retained = ("knowledge/inbox/.gitkeep", "state/manifests/.gitkeep")
     for name in (*sensitive, *retained):
@@ -90,6 +93,27 @@ def test_continue_configuration_has_no_remote_provider_or_key() -> None:
     assert "apiKey" not in config
     assert "https://" not in config
     assert "rerank" not in config
+
+
+def test_benchmark_surface_is_redaction_safe_and_repeatable() -> None:
+    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    cli = (ROOT / "src/local_llm_ops/cli.py").read_text(encoding="utf-8")
+    benchmark = (ROOT / "src/local_llm_ops/benchmark.py").read_text(encoding="utf-8")
+
+    assert "benchmark: ##" in makefile
+    assert "--estimated-active-watts 80" in makefile
+    assert "benchmark_parser = subparsers.add_parser" in cli
+    assert '"benchmark", help=' in cli.replace("\n", " ")
+    for invariant in (
+        '"stream": False',
+        '"think": False',
+        '"temperature": 0',
+        '"num_predict": output_tokens',
+        '"estimated_not_measured"',
+        '"not_run"',
+        "ProxyHandler({})",
+    ):
+        assert invariant in benchmark
 
 
 def test_readme_states_costs_and_proof_boundaries() -> None:
