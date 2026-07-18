@@ -28,7 +28,7 @@ pretending an unpulled image was verified. A rebuild or moved tag requires reval
 | Chat | `qwen3:4b-instruct-2507-q4_K_M` | 2,497,293,803 bytes | Present; `0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0` | No vector reindex solely for chat change; current browser regression passed |
 | Rollback chat (not selected) | `qwen3:4b` | 2,497,293,931 bytes | Cached; `359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7` | No vector reindex; retain during the acceptance window |
 | Embedding | `embeddinggemma` | 621,875,917 bytes | Present; `85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1` | Any identity/semantic change requires full reindex |
-| Optional autocomplete | `qwen2.5-coder:1.5b-base` | Not locked as a required runtime artifact | Optional; not downloaded/proven | Continue code index is independent of Open WebUI RAG |
+| Optional autocomplete | `qwen2.5-coder:1.5b-base` | 986,060,385 bytes | Present and optional; `02e0f2817a890a6de385d534465c04c5d0980abddc83615c09e79cee2c094446` | Continue code index is independent of Open WebUI RAG |
 
 The exact selected chat model is presented in Open WebUI as `Workspace`. That friendly display name
 does not alter the model ID, digest, runtime routing, private ownership, or acceptance boundary.
@@ -95,9 +95,26 @@ same embedding model for indexing and querying.
 
 ### Optional Continue model
 
-The autocomplete model appears only in `.continue/config.yaml.example`. It is not pulled by the
-required chat/RAG bootstrap and is not necessary for Open WebUI. Continue maintains its own code
-index and does not use this project's Chroma collections.
+The autocomplete model was deliberately pulled on 2026-07-18 for the optional Continue integration
+and its observed digest/size are now locked. It is still not part of the required chat/RAG
+bootstrap and is not necessary for Open WebUI. Continue maintains its own code index and does not
+use this project's Chroma collections. The exercised VS Code setup keeps tab autocomplete and
+automatic indexing disabled by default; the local autocomplete and embedding endpoints were tested
+separately through the exact loopback relay.
+
+### Rollback retention decision
+
+Retain exact `qwen3:4b` through **2026-08-17** and review it on or after **2026-08-18**. Do not
+schedule automatic deletion and never prune the shared Ollama store broadly. Its registry size is
+2,497,293,931 bytes, while the unique blobs expected to be reclaimable are 2,497,282,593 bytes
+(about 2.326 GiB); the small license blob is shared. The authoring host had about 171 GiB free when
+the decision was made, so the accepted rollback value outweighed immediate reclamation.
+
+At review time, re-read every exact tag/digest and the effective Open WebUI catalog, preserve
+`tickettune-cpu-smoke:latest`, remove only `qwen3:4b` through the project-managed Ollama service,
+then prove the active chat, embedding, autocomplete, and TicketTune digests are unchanged. Repeat
+offline verification plus bounded active-model chat/RAG/citation checks and record actual reclaimed
+bytes. A future removal is a new authorized operation, not part of this acceptance.
 
 ## Change control
 
@@ -133,8 +150,9 @@ actually installed/used. See the [Ollama FAQ](https://docs.ollama.com/faq).
 
 ## Current proof status
 
-On 2026-07-17, the selected instruct chat model, rollback chat model, and required embedding model
-above are present in the selected container Ollama store under Colima VZ on `arm64`. Model
+On 2026-07-18, the selected instruct chat model, rollback chat model, required embedding model, and
+optional autocomplete model above are present in the selected container Ollama store under Colima
+VZ on `arm64`. Model
 presence and selected metadata are current runtime inventory evidence; they do not prove
 generation, embedding correctness, GPU placement, Open WebUI retrieval/citations, deletion, or
 offline behavior. The container-image repository digests above were read from the local Docker
@@ -146,8 +164,11 @@ injection-fixture, cached-offline retrieval, and active-retrieval deletion proof
 structured/tagged reasoning absent. Its private native Open WebUI row is active and the stale
 `qwen3:4b` row is inactive; an authenticated refreshed effective-catalog readback contained the
 instruct ID and excluded the retired ID. The old Ollama blob remains cached at the exact rollback
-digest above. Direct automated file-picker coverage remains separate; responsive product-home
-coverage is recorded in the Phase 2 product-home record. See
+digest above under the dated retention decision. Phase 3 additionally proved direct browser
+file-chooser ingestion, an isolated encrypted restore, exact-loopback Continue model routing, and
+fresh post-cleanup non-retrieval. Responsive product-home coverage remains recorded separately in
+the Phase 2 product-home record. See
 [`2026-07-17-qwen3-instruct-migration.md`](2026-07-17-qwen3-instruct-migration.md) and
 [`2026-07-17-final-runtime-acceptance.md`](2026-07-17-final-runtime-acceptance.md), plus
-[`2026-07-18-phase-2-product-home.md`](2026-07-18-phase-2-product-home.md).
+[`2026-07-18-phase-2-product-home.md`](2026-07-18-phase-2-product-home.md) and
+[`2026-07-18-phase-3-acceptance.md`](2026-07-18-phase-3-acceptance.md).

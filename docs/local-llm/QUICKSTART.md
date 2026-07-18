@@ -260,17 +260,65 @@ silently omitted.
 
 ## 9. Optional Continue.dev
 
-Before copying `.continue/config.yaml.example`, replace all three `apiBase` values with
-`http://127.0.0.1:${OLLAMA_PORT}`, substituting the actual configured `OLLAMA_PORT` value rather
-than expecting shell expansion inside Continue. The example uses the normal default `11434`; the
-accepted container runtime on this host uses `11435` because `11434` is reserved for the separate
-native Ollama endpoint. Verify the target Ollama inventory contains the intended project models,
-then copy the file to Continue's user configuration location and restart the extension. Every
-provider must remain on exact loopback with no API key. Pull the optional autocomplete model before
-selecting it.
+The checked-in `.continue/config.yaml.example` matches the portable `.env.example` default at
+`http://127.0.0.1:11434`. Continue does not expand shell variables in YAML. Before copying it,
+replace all three `apiBase` values when the actual `OLLAMA_PORT` differs; the accepted authoring host
+uses `http://127.0.0.1:11435` because its separate native Ollama listener reserves `11434`. Verify
+the target Ollama inventory contains the intended project models.
+
+Before the extension's first activation—and before opening any sensitive repository—merge these
+keys into the existing Visual Studio Code **User Settings (JSON)**. Do not replace unrelated user
+settings:
+
+```json
+{
+  "continue.telemetryEnabled": false,
+  "continue.pauseCodebaseIndexOnStart": true,
+  "continue.enableTabAutocomplete": false,
+  "continue.enableNextEdit": false,
+  "continue.showInlineTip": false,
+  "continue.disableQuickFix": true,
+  "continue.enableConsole": false
+}
+```
+
+Install the reviewed `continue.continue@1.2.22` version, then use its Extensions-view gear menu to
+keep automatic updates disabled for that extension. Do not disable unrelated Visual Studio Code
+extension updates globally. Only after the privacy and version-pin readback, copy the adjusted
+example to Continue's user configuration location, restrict it to the current user, and reload the
+extension. Review or back up an existing user YAML before replacing it:
+
+```bash
+cp .continue/config.yaml.example ~/.continue/config.yaml
+chmod 600 ~/.continue/config.yaml
+```
+
+The user YAML must contain exactly the three local Ollama role groups supplied by the example:
+
+- Qwen3 Instruct for `chat`, `edit`, and `apply`;
+- Qwen2.5-Coder for `autocomplete`; and
+- EmbeddingGemma for `embed`.
+
+Do not add a cloud model, API key, MCP server, docs crawler, reranker, or other remote provider.
+Pull and verify the optional autocomplete model deliberately before selecting it.
+
+The Phase 3 acceptance host exercised the pinned `continue.continue@1.2.22` in real Visual Studio
+Code, not Cursor. The exact user YAML passed a `0600` mode readback and kept all three providers on
+`http://127.0.0.1:11435`. Console integration was explicitly disabled. The local Continue chat UI
+completed a harmless request. Autocomplete was tested separately against the exact local endpoint
+and then left disabled; that endpoint smoke is not a claim that the extension's autocomplete UI was
+accepted.
+
+The repository `.continueignore` excludes environment files, credentials, private application
+data, state, backups, generated evidence, Playwright/test output, and caches while retaining example
+files. It reduces automatic indexing exposure; it does not prevent a user from manually selecting
+or pasting content into the extension.
 
 Continue's code index is independent of Open WebUI's Chroma collections. Enabling Continue also
 adds a trusted browser/editor extension to the threat model; review its settings and permissions.
+The Phase 3 proof established a local-only provider configuration and a bounded local UI request,
+but did not comprehensively monitor host-extension egress. Do not turn that result into a claim
+that every Continue process or future extension version is network-isolated.
 See the official [Continue Ollama provider guide](https://docs.continue.dev/customize/model-providers/ollama/).
 
 ## 10. Back up before real data
@@ -281,18 +329,19 @@ passed restore validation is not accepted recovery evidence.
 
 ## Current host proof status
 
-As of 2026-07-17, the authoring host uses Colima VZ on `arm64` with 6 CPUs, 12 GiB memory, and an
+As of 2026-07-18, the authoring host uses Colima VZ on `arm64` with 6 CPUs, 12.5 GiB memory, and an
 80 GiB disk. Docker Desktop's subscription terms were not accepted, Docker Desktop is stopped,
 and it is not part of this acceptance path. The final cached-offline topology gives Ollama, Open
 WebUI, and Chroma no direct host publication. The fixed relay alone publishes
 `127.0.0.1:11435` and `127.0.0.1:3000`; service-to-service traffic still uses the internal service
-names. The required `qwen3:4b-instruct-2507-q4_K_M` and `embeddinggemma` models are present in that
-container model store. The old `qwen3:4b` thinking artifact is retained only for rollback.
+names. The required `qwen3:4b-instruct-2507-q4_K_M` and `embeddinggemma` models plus the optional
+`qwen2.5-coder:1.5b-base` model are present in that container model store. The old `qwen3:4b`
+thinking artifact is retained only under the dated rollback decision.
 
-Provisioning alone does not close the higher proof layers. Final local evidence now records a
-passing selected-model component verifier, real Open WebUI chat/RAG/citation/injection behavior,
-cached-offline continued retrieval and deletion, and deliberate public-IP denial for Open WebUI
-and the relay. Synthetic content was entered through **Add text content** because the Chrome
-automation extension blocked direct file-picker access; that specific import path remains not
-proven. The relay result is not a whole-workstation firewall claim. See
-[`2026-07-17-final-runtime-acceptance.md`](2026-07-17-final-runtime-acceptance.md).
+Provisioning alone does not close the higher proof layers. Final local evidence records a passing
+selected-model component verifier, direct `.md` browser file-chooser ingestion, real Open WebUI
+chat/RAG/citation/injection and deletion behavior, an encrypted isolated restore, cached-offline
+continued retrieval, and deliberate public-IP denial for Open WebUI and the relay. The relay and
+editor results are not whole-workstation firewall claims. See the historical
+[`2026-07-17-final-runtime-acceptance.md`](2026-07-17-final-runtime-acceptance.md) and current
+[`2026-07-18-phase-3-acceptance.md`](2026-07-18-phase-3-acceptance.md).

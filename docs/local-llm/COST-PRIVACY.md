@@ -142,9 +142,48 @@ Not acceptable without more evidence:
 - “Offline mode covers native Ollama and every host process.”
 - “A cloud-equivalent estimate is realized savings.”
 
+## Exercised synthetic baseline — 2026-07-18
+
+This authoring-host sample used a Mac15,11 `arm64` host with 14 logical CPUs and 36 GiB RAM,
+Colima VZ configured for 6 vCPU and 12.5 GiB, container Ollama in CPU mode, and the cached-offline
+loopback relay. The exact chat digest was
+`sha256:0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0`.
+
+Command:
+
+```bash
+bin/local-llm benchmark --runs 3 --output-tokens 96 \
+  --estimated-active-watts 80 --artifact artifacts/performance-baseline.json
+```
+
+Workload controls: one warm-up, three measured fixed-public synthetic requests, non-streaming
+`/api/generate`, temperature 0, seed 42, `think: false`, 8,192-token context cap, and 96-token
+output cap. Each measured response happened to contain 27 output tokens from 22 input tokens.
+
+| Metric | Local observation |
+| --- | ---: |
+| Median total request latency | 1,122.871 ms |
+| P95 total request latency across 3 samples | 1,169.393 ms |
+| Median output rate | 29.882 tokens/s |
+| Highest service-memory point sample | 4,509.832 MiB |
+| Estimated active energy across measured Ollama durations | 0.074527 Wh |
+
+Latency is total non-streaming request latency, not time to first token. Memory is the highest
+project-scoped `docker stats` point sample observed with the measured runs, not a continuous peak,
+whole-host RAM, or hardware requirement. Three samples are an illustrative regression baseline for
+this host/runtime state, not a universal performance result or native-accelerator comparison.
+
+The energy row is `estimated_not_measured`: it multiplies an explicit 80 W scenario assumption by
+the sum of measured Ollama durations. `power_measurement.status` is `not_run`; no wall meter was
+used, and macOS `powermetrics` both requires elevated access and is not wall-power measurement.
+Therefore this number is not incremental power, electricity cost, provider-price equivalence, or
+proof of savings. The mode-`0600` artifact contains only allowlisted metrics and omits input/output
+bodies, contexts, embeddings, and raw responses.
+
 ## Related evidence
 
 - [Privacy threat model](PRIVACY-THREAT-MODEL.md)
 - [Operations](OPERATIONS.md)
 - [Model inventory](MODEL-INVENTORY.md)
+- [Phase 3 acceptance](2026-07-18-phase-3-acceptance.md)
 - [Ollama FAQ: local and cloud behavior](https://docs.ollama.com/faq)

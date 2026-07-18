@@ -33,8 +33,8 @@ dependency, or administrator cannot read local data.
 | Open WebUI `v0.10.2` | Authenticated chat, ingestion, retrieval, and citations | `http://127.0.0.1:3000` |
 | Private Workbench home | Task-oriented local entry and document guidance | `http://127.0.0.1:3000/static/workbench/index.html` |
 | Chroma `1.5.9` | Open WebUI's HTTP vector backend | Internal network only |
-| Operations CLI | Init, open, diagnostics, privacy audit, cost report, backup checks | `bin/local-llm` |
-| Continue.dev example | Optional local chat, edit, autocomplete, and embeddings | Disabled until copied |
+| Operations CLI | Init, open, diagnostics, privacy audit, cost report, benchmark, backup checks | `bin/local-llm` |
+| Continue.dev | Optional local chat, edit, autocomplete, and embeddings | Installed/configured on the acceptance host; proactive suggestions remain off |
 
 Open WebUI v0.10.2 pins its Python `chromadb` client to `1.5.9`; this project matches the
 Chroma server to that client version. See the
@@ -148,7 +148,9 @@ Local inference has no hosted per-token API bill. It is not free:
 
 `bin/local-llm cost` uses the assumptions in `.env` to make those inputs visible. Any
 "cloud-equivalent" figure is a user-supplied comparison, not a quote, forecast, or claim of
-savings. See [Cost and privacy](docs/local-llm/COST-PRIVACY.md).
+savings. `make benchmark` records a fixed public synthetic latency/token/memory baseline and a
+clearly labeled estimated-energy scenario; it does not measure wall power. See
+[Cost and privacy](docs/local-llm/COST-PRIVACY.md).
 
 ## Four proof layers
 
@@ -160,24 +162,27 @@ savings. See [Cost and privacy](docs/local-llm/COST-PRIVACY.md).
 | **Offline-network proof** | Cached startup, source-current verifier identity, internal app networks, loopback relay, and failed app/relay public-IP probes | Whole-workstation, LAN-firewall, or universal no-route status |
 
 These layers are intentionally not collapsed into one green result. On the authoring host as of
-2026-07-17, a Colima VZ `arm64` VM is running with 6 CPUs, 12 GiB memory, and an 80 GiB disk.
+2026-07-18, a Colima VZ `arm64` VM is running with 6 CPUs, 12.5 GiB memory, and an 80 GiB disk.
 Docker Desktop's subscription terms were not accepted, and Docker Desktop is not the runtime used
 for this project. The final cached-offline topology removes direct Ollama and Open WebUI host
 publications; the fixed relay alone publishes loopback ports `11435` and `3000`. Chroma has no
-published host port. The required
-`qwen3:4b-instruct-2507-q4_K_M` and `embeddinggemma` models are present in the container Ollama
-store. The earlier `qwen3:4b` thinking artifact remains cached only as an explicit rollback option;
+published host port. The required `qwen3:4b-instruct-2507-q4_K_M` and `embeddinggemma` models plus
+optional `qwen2.5-coder:1.5b-base` autocomplete model are present in the container Ollama store.
+The earlier `qwen3:4b` thinking artifact remains cached only as an explicit rollback option;
 it is not the selected default. Its project-managed Open WebUI row is soft-disabled, while the
 exact instruct ID is the configured default and the only one of the two exposed by the refreshed
 effective model catalog.
 
-Final acceptance is now complete for the documented local synthetic scope. The live verifier,
-fresh instruct-model browser/citation and injection workflow, cached-offline component verifier,
-continued offline RAG, active-retrieval deletion, and deliberate public-IP denial for both Open
-WebUI and the relay passed. Those layers remain distinct: the relay observation is not a
-whole-workstation firewall claim, direct automated file-picker import remains unproved, and active
-retrieval deletion is not physical byte erasure. See
-[`docs/local-llm/2026-07-17-final-runtime-acceptance.md`](docs/local-llm/2026-07-17-final-runtime-acceptance.md).
+Final acceptance is complete for the documented local synthetic scope. The live verifier, direct
+`.md` browser file-chooser/citation and injection workflow, cached-offline component verifier,
+continued offline RAG, active non-retrieval cleanup, encrypted isolated restore, local Continue UI
+request, and deliberate public-IP denial for both Open WebUI and the relay passed. Those layers
+remain distinct: the relay/editor observations are not a whole-workstation firewall claim, the
+restore archive was not retained, estimated energy is not wall-power measurement, and application
+deletion is not physical byte erasure. See the historical
+[`docs/local-llm/2026-07-17-final-runtime-acceptance.md`](docs/local-llm/2026-07-17-final-runtime-acceptance.md)
+and current
+[`docs/local-llm/2026-07-18-phase-3-acceptance.md`](docs/local-llm/2026-07-18-phase-3-acceptance.md).
 
 ## Runtime modes
 
@@ -219,6 +224,7 @@ state in retention and backup decisions.
 - [Troubleshooting](docs/local-llm/TROUBLESHOOTING.md)
 - [Model inventory](docs/local-llm/MODEL-INVENTORY.md)
 - [Phase 2 product-home record](docs/local-llm/2026-07-18-phase-2-product-home.md)
+- [Phase 3 acceptance and operations record](docs/local-llm/2026-07-18-phase-3-acceptance.md)
 - [ADR 0005: Companion product home](docs/local-llm/decisions/0005-companion-product-home.md)
 - [Build completion evidence](docs/local-llm/2026-07-17-build-completion.md)
 - [Continuation handoff](docs/handoffs/2026-07-17-codex-privacy-first-local-llm.handoff.mdc)

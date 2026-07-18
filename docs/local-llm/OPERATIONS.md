@@ -166,10 +166,10 @@ then re-enter offline mode. Do not silently allow fallback egress when a cached 
 - `ENABLE_PERSISTENT_CONFIG=False` means environment/Compose values win on restart. Admin UI
   changes to persistent configuration can appear active but disappear after restart.
 - The quiet default profile disables unused global surfaces and sets ordinary-user chat
-  STT/TTS/call permissions false. Open WebUI administrators can still see upstream voice controls
-  because administrator privileges bypass those ordinary-user defaults. Local audio engines and
-  remote provider credentials remain disabled; do not describe the administrator chrome as fully
-  decluttered.
+  STT/TTS/call permissions false. Remote audio-provider credentials remain unconfigured. The
+  administrator exception is an accepted, version-specific residual surface; follow the
+  voice-control decision below rather than describing the admin chrome as fully decluttered or
+  voice as globally disabled.
 - Change the administrator password through the supported UI. Keep the local `.env` bootstrap
   value and recovery expectations synchronized under an explicit procedure; do not print either.
 - If that password drifts, services can be healthy while the post-start provisioning command exits
@@ -184,6 +184,54 @@ then re-enter offline mode. Do not silently allow fallback egress when a cached 
 See the official
 [Open WebUI environment reference](https://docs.openwebui.com/reference/env-configuration/)
 for administrator bootstrap and persistent-config behavior.
+
+### Administrator voice-control decision (Open WebUI v0.10.2)
+
+Open WebUI v0.10.2 has no supported global voice kill switch. Its UI and audio backend exempt the
+administrator/root-equivalent role from ordinary-user STT, TTS, and call permission flags, so the
+upstream administrator controls remain visible even when those ordinary-user permissions are
+false. An empty STT-engine setting selects the built-in Whisper path; it is not a disable value.
+With the current offline/Hugging Face restrictions and no cached Whisper model, that path has no
+available transcription model, but this condition is not accepted as a permanent kill switch.
+
+The decision is to retain the supported upstream administrator UI, keep ordinary-user voice
+permissions false, and use a standard user for daily chat. Reserve the administrator account for
+maintenance. Do not hide controls with DOM/CSS injection and do not carry a private Open WebUI fork
+solely for this cosmetic difference. Re-evaluate this decision against upstream UI and backend
+behavior whenever the pinned Open WebUI version changes.
+
+## Continue.dev privacy and upgrade procedure
+
+The accepted editor integration is `continue.continue@1.2.22` in real Visual Studio Code with a
+mode-`0600` user YAML defining only three Ollama providers on `http://127.0.0.1:11435`. Treat any
+extension install or upgrade as a new host-side trust review:
+
+1. Use real Visual Studio Code, not a similarly named Cursor CLI, and open only this non-sensitive
+   synthetic project for acceptance.
+2. Review the exact release notes, extension manifest, permissions, settings defaults, and model
+   provider changes before installing or allowing an upgrade.
+3. Confirm anonymous telemetry is false, codebase indexing is paused on start, Tab Autocomplete and
+   Next Edit are false, the inline tip is hidden, and Continue quick fixes and console integration
+   are disabled.
+4. Keep automatic updates disabled for this extension only, verify the exact installed version, and
+   repeat this review before deliberately changing that pin. Do not disable unrelated extension
+   updates globally.
+5. Confirm `~/.continue/config.yaml` is mode `0600`, contains only the chat/edit/apply,
+   autocomplete, and embed Ollama roles, and contains no cloud provider, API key, MCP server, docs
+   crawler, or reranker.
+6. Review `.continueignore` after repository layout changes. Keep credentials, environment files,
+   application data, state, backups, artifacts, test results, and caches outside automatic indexing.
+7. During a deliberate networked maintenance window, cache only reviewed model and extension
+   artifacts. Return the application stack to its accepted cached-offline mode afterward.
+8. Run a harmless local chat through the extension UI, smoke the exact local autocomplete and
+   embedding endpoints as needed, and then leave autocomplete disabled unless the operator has
+   explicitly accepted its continuous editor context exposure.
+9. Record provider configuration proof separately from network proof. The host VS Code extension
+   remains outside the container egress boundary; without host-level monitoring, report its egress
+   result as bounded rather than comprehensively isolated.
+
+Do not treat `.continueignore` as content redaction or access control. Explicitly selected, pasted,
+or attached editor content can still be sent to the configured local model.
 
 ## Knowledge operations
 
@@ -236,6 +284,12 @@ The Compose logging policy rotates container logs (`10m`, three files) but rotat
 redaction. Open WebUI audit logging is disabled by default in this private single-user profile.
 
 ## Capacity and performance
+
+`make benchmark` is the repeatable pointer for the fixed public synthetic workload. It writes the
+redaction-safe local artifact under `artifacts/`; estimated energy uses an explicit active-wattage
+assumption and is not measured wall power. Keep observed numbers in the dated Phase 3 acceptance
+record rather than copying them into this runbook. See
+[`2026-07-18-phase-3-acceptance.md`](2026-07-18-phase-3-acceptance.md).
 
 Conservative defaults allow one loaded model and one parallel request. If requests queue or the
 host swaps:

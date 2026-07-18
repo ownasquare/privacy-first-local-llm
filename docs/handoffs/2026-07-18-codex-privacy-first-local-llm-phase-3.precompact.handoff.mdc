@@ -1,0 +1,144 @@
+---
+description: Phase 3 direct-upload, encrypted-restore, Continue, benchmark, and operating-decision continuation state
+globs: /Users/fortunevieyra/Documents/Github/ai-projects/privacy-first-local-llm/**
+alwaysApply: false
+---
+
+# 1. Project Identity & Strategic Context
+
+- Repository: `/Users/fortunevieyra/Documents/Github/ai-projects/privacy-first-local-llm`
+- Branch: `dev`; Phase 3 started from `39126e2` after Phase 2 documentation closeout. The Phase 3
+  implementation is committed at `77b87fd9225a74f7f9728d4a7f46588abde1e00c`.
+- Product: **Private Workbench**, a local document/chat/RAG workspace backed by Ollama, Open WebUI,
+  and Chroma with a calm non-demo product home.
+- Phase 3 objective: close the six Phase 2 inventory items without widening the privacy, model,
+  runtime, or unrelated-workload boundaries.
+
+# 2. Current System State & Architecture Map
+
+- Active mode: cached-offline container Ollama through `compose.yaml` + `compose.offline.yaml`.
+- Four healthy project services: Ollama, Chroma, Open WebUI, and the loopback gateway.
+- Only the gateway publishes `127.0.0.1:3000` and `127.0.0.1:11435`; Chroma is private.
+- Selected chat: `qwen3:4b-instruct-2507-q4_K_M`, digest
+  `0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0`.
+- Required embedding: `embeddinggemma`, digest
+  `85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1`.
+- Optional Continue autocomplete: `qwen2.5-coder:1.5b-base`, digest
+  `02e0f2817a890a6de385d534465c04c5d0980abddc83615c09e79cee2c094446`.
+- Inactive rollback: `qwen3:4b`; unrelated `tickettune-cpu-smoke:latest` remains preserved.
+
+# 3. Critical Decisions & Reasoning History
+
+- The in-app Browser tool could not upload files, so regular Playwright/system Chrome provided the
+  direct `filechooser` proof. This is a tooling fallback, not an app/API substitute.
+- FileVault is off. Plaintext restore staging was rejected; a one-time AES-256 encrypted APFS
+  sparsebundle was used and destroyed after the drill.
+- Colima VZ did not share `/Volumes` into the VM correctly. The same attached encrypted image was
+  remounted under the shared `ai-projects` path for the accepted staging start.
+- Open WebUI v0.10.2 has no supported global administrator voice-control kill switch. Retain the
+  root-equivalent administrator controls; ordinary users remain governed by STT/TTS/CALL false.
+- Continue is local-only and progressive: telemetry false, indexing paused, proactive suggestions
+  disabled, exact loopback models only, and no cloud/API-key/MCP/docs/reranker configuration.
+- Retain rollback `qwen3:4b` through 2026-08-17; review on/after 2026-08-18; no automatic deletion.
+
+# 4. Recent Work & Iteration Log (High Priority)
+
+- Direct chooser passed for `unique-facts.md` and `prompt-injection.md`; attached, unattached,
+  injection, deletion, citation, no-web, no-think, and stable-console controls passed.
+- Collection deletion alone did not remove uploaded-file records; Data Controls cleanup was added.
+- Encrypted quiesced backup: 138 files, archive 5,778,437,366 bytes, SHA-256
+  `970c8f5f99522df9b5367a9a1bb344df452775ee2484dc2839ef6b04bbfe4840`.
+- Staging restore passed four-service health, auth, history, exact model inventory, restored
+  Knowledge/citation, fresh grounded inference, console isolation, and UI cleanup on ports
+  `3100`/`11445`.
+- Exact staging containers/networks, active/staging synthetic content, encrypted mount/bundle, and
+  drill archive were removed. Active cached-offline recovery passed.
+- Real VS Code contains `continue.continue@1.2.22`; Local Config/Local Qwen Chat loaded and a harmless
+  UI request completed. Chat/autocomplete/embed endpoints separately passed through the relay.
+- Live benchmark passed one warm-up + three samples: median 1,122.871 ms, P95 1,169.393 ms,
+  median 29.882 output tokens/s, 4,509.832 MiB highest memory point sample, and 0.074527 Wh at an
+  explicit estimated 80 W.
+
+# 5. Testing, Validation & Quality Framework
+
+- Benchmark-focused pytest: 39 passed; Ruff/format and scoped diff checks passed.
+- Benchmark artifact: ignored `artifacts/performance-baseline.json`, mode `0600`, allowlisted
+  metrics only, no prompt/response/context/embedding/raw-body fields.
+- Direct-file browser proof used repository-owned synthetic fixtures only.
+- Restore validation separated archive integrity, extracted hashes, service health, application
+  readback, citation behavior, cleanup, and active recovery.
+- Full source gate passed: Ruff/format, 216 pytest cases, strict privacy audit, `uv build`, all five
+  Compose resolutions, link contracts, and diff checks.
+- Final cached-offline status/health/publication/model readback and `make verify-offline` passed.
+- Independent settled-tree reviews found no remaining actionable P0-P2 issues after remediation.
+- Final product-home review passed with exact Private Workbench identity, interface-ready status,
+  no horizontal overflow, and zero console warnings/errors. Browser tab finalization was the last
+  browser action.
+- The Phase 3 implementation commit is `77b87fd9225a74f7f9728d4a7f46588abde1e00c`.
+- The required memory-release hook completed at `2026-07-18T12:13:57Z`; it found no Cypress/stale
+  MCP candidates, released no Codex process, and did not request GUI cleanup.
+
+# 6. Debugging History & Failure Modes
+
+- In-app Browser message: file upload unsupported. Do not misreport that tool as the chooser proof.
+- `/Volumes` Colima mount caused the relay file bind to appear as a directory and emit
+  `python3: can't find '__main__' module in '/opt/local-llm/offline_gateway.py'`.
+- The encrypted mount was later held only by Colima's Virtualization file-sharing process. After
+  confirming no other running Docker containers, the active stack was stopped, Colima stopped,
+  the image detached without force, and the active stack recovered.
+- Continue UI generation took roughly a minute on CPU because it loaded/evaluated the full local
+  request context; it completed successfully without a visible error.
+
+# 7. Established Processes & Effective Patterns
+
+- Every terminal command begins with
+  `/Users/fortunevieyra/.codex/bin/codex-secret-safe-exec.py`; use opaque `--argv-b64` for complex
+  arguments.
+- Never print `.env`, credentials, cookies, prompt/document bodies, generated responses,
+  embeddings, or raw HTTP bodies.
+- Use exact paths/projects/tags for cleanup; never broad-prune Docker or the shared model store.
+- Preserve source/runtime/browser/restore/editor/offline/production proof as separate layers.
+- Final browser action must be product-home finalization after all other browser work.
+
+# 8. Risks, Technical Debt & Strict Preservation Rules
+
+- Continue is a host extension; container egress proof does not prove whole-host extension egress.
+- Browser speech engines remain outside the container audio-provider boundary.
+- The restore archive was destroyed; no retained/off-host backup was created.
+- Estimated energy is not wall-power measurement, incremental power, cost, or savings.
+- Do not modify `atlas-agent-smoke-atlas-1`, host Uvicorn at `127.0.0.1:8000`, or the unrelated
+  TicketTune model.
+
+# 9. Key Artifacts & References
+
+- Plan: `docs/superpowers/plans/2026-07-18-phase-3-acceptance-and-operations.md`
+- Phase 3 record: `docs/local-llm/2026-07-18-phase-3-acceptance.md`
+- Restore runbook: `docs/local-llm/BACKUP-RESTORE.md`
+- Continue example: `.continue/config.yaml.example`; exclusions: `.continueignore`
+- Model lock: `config/models.lock.yaml`
+- Redacted benchmark evidence: ignored `artifacts/performance-baseline.json`
+- Durable predecessor: `docs/handoffs/2026-07-17-codex-privacy-first-local-llm.handoff.mdc`
+
+# 10. Next Steps & Prioritized Backlog
+
+1. Review the retained rollback `qwen3:4b` on or after 2026-08-18; do not delete it automatically.
+2. Before placing real data, retain an encrypted off-device backup and repeat the isolated restore.
+3. Use a standard Open WebUI account for daily work when ordinary-user voice controls are desired.
+4. Review Continue's exact version, ignore policy, and host traffic before opening sensitive code.
+5. Add calibrated wall-power evidence only before publishing energy, price, or savings claims.
+
+# 11. Continuation & Working Style Instructions
+
+- Continue from this package; do not repeat accepted chooser or restore work.
+- Treat ignored screenshots/artifacts as local evidence, not source files.
+- Keep the product-facing interface simple and task-oriented; do not foreground AI/runtime internals.
+- If a new failure appears, report the exact proof layer and preserve already-accepted layers.
+
+# 12. Confidence & Freshness Assessment
+
+- High confidence: chooser, restore, cleanup, active recovery, Continue activation/routing,
+  benchmark metrics/redaction, administrator voice decision, rollback retention decision, final
+  source/runtime/browser gates, independent review, and resource release.
+- Bounded confidence by design: host-extension network isolation and the estimated energy scenario.
+- Freshness: final 2026-07-18 Phase 3 closeout state; implementation commit
+  `77b87fd9225a74f7f9728d4a7f46588abde1e00c`, documentation closeout immediately following.

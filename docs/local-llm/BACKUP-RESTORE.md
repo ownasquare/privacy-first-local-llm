@@ -102,6 +102,112 @@ test or casual operator action from overwriting live data. Any future automated 
 an empty/staging destination, a preceding successful `restore-check`, and two explicit apply and
 confirmation guards; it must never become part of routine automated validation.
 
+## Exercised encrypted restore drill: 2026-07-18
+
+This is the accepted evidence record for one full, isolated restore rehearsal. It supplements the
+procedure above; it does not turn `restore-check` into an extraction command or authorize restoring
+over the active path.
+
+### Snapshot and validation evidence
+
+- FileVault was disabled on the test host, so a plaintext staging directory under
+  `/private/tmp` was rejected. The operator instead created a one-time AES-256 encrypted APFS
+  sparse bundle at
+  `/Users/fortunevieyra/Documents/Github/ai-projects/.privacy-first-local-llm-restore-drill-20260718T102800Z.sparsebundle`.
+  Its random 48-byte secret was held by the controller and supplied to `hdiutil` over standard
+  input. The workflow did not intentionally write it to a file, argument, environment value, log,
+  stdout, or stderr; this does not prove absence from OS paging, swap, or crash state.
+- The image was initially mounted at
+  `/Volumes/privacy-first-local-llm-restore-drill-20260718T102800Z`.
+  `hdiutil info -plist` reported `image-encrypted=true`; the mount was writable, owned by the
+  current user, and mode `0700`.
+- Only this project was quiesced before the backup. The archive and manifest were created directly
+  inside the encrypted mount and were both mode `0600`.
+- Archive:
+  `local-llm-backup-20260718T111410Z.tar.gz`, 5,778,437,366 bytes,
+  SHA-256 `970c8f5f99522df9b5367a9a1bb344df452775ee2484dc2839ef6b04bbfe4840`.
+  Its manifest was 27,824 bytes.
+- `bin/local-llm restore-check` accepted all 138 regular files without extraction. The subsequent
+  empty-destination staging extraction matched all 138 manifest hashes, found zero unsafe archive
+  entries, preserved `.env` as `0600`, and found zero symlinks, devices, sockets, FIFOs, or paths
+  escaping the staging root.
+- Staging application source came from `git archive HEAD`, keeping the restore destination
+  isolated from the working tree.
+
+### Colima host-share failure and corrected mount
+
+The first staging start from `/Volumes` failed because the Colima Virtualization.framework
+(`vz`) VM did not share that host path. The relay's single-file bind appeared inside the VM as a
+directory and restarted with:
+
+```text
+python3: can't find '__main__' module in '/opt/local-llm/offline_gateway.py'
+```
+
+The restored Ollama inventory also appeared empty for the same host-path visibility reason. This
+was a staging mount-boundary failure, not evidence of archive corruption. The exact staging project
+was stopped before retrying.
+
+The same still-encrypted image was then remounted under Colima's shared workspace at
+`/Users/fortunevieyra/Documents/Github/ai-projects/.privacy-first-local-llm-restore-drill-20260718T102800Z-mount`.
+The corrected mount remained current-user-owned and mode `0700`, and
+`hdiutil info -plist` again reported `image-encrypted=true`.
+
+### Successful isolated acceptance
+
+- Compose project: `privacy-first-local-llm-restore-drill`.
+- Loopback endpoints: Open WebUI at `127.0.0.1:3100` and the Ollama offline relay at
+  `127.0.0.1:11445`. No other staging service published a host port.
+- Runtime mode: base plus offline Compose files, the `container-ollama` profile, a private
+  restored `.env` plus a public-only staging override, and `--pull never`.
+- All four staging services became healthy and the WebUI health endpoint returned HTTP 200.
+- The four-entry Ollama inventory matched the snapshot. The application model digest prefixes were
+  `85462619ee72` for embeddings, `0edcdef34593` for the active instruct model, and
+  `359d7dd4bcda` for the retained rollback model; the unrelated pre-existing fourth model was
+  preserved but not exercised.
+- Authenticated login succeeded. The restored synthetic collection, uploaded file, and preserved
+  cited chat were present. A fresh post-restore question returned the expected synthetic fact with
+  a local source citation, no web link, and no visible reasoning trace.
+- Stable staging knowledge, files, and chat routes produced no captured console errors.
+- Both staging synthetic chats, the collection, and its uploaded-file record were deleted through
+  the UI before staging teardown.
+
+### Teardown and active recovery
+
+The staging containers and network were removed. Colima's Virtualization.framework process still
+held the encrypted image through file sharing after container teardown, so an ordinary detach
+initially reported the image busy. Before stopping Colima, the operator confirmed that the only
+four running Docker containers belonged to the active local-LLM project and that no unrelated
+Docker workload was running.
+
+The active project was stopped, Colima was stopped, and the encrypted image detached normally
+without a force option. The operator verified that the image was no longer attached, removed the
+exact staging mountpoint and sparse bundle, verified both were absent, restarted Colima, and
+restarted the active project in cached-offline mode. The active synthetic collection, upload, and
+chat were also deleted; a new unscoped chat did not retrieve the deleted synthetic fact. Final
+`make health` and `make verify-offline` checks passed.
+
+The one-time encrypted image, archive, manifest, and extracted staging copy were deliberately
+destroyed after acceptance. That drill generation is not a retained recovery point and cannot be
+used for a future restore.
+
+### Explicit proof exclusions
+
+This drill did **not** prove:
+
+- overwrite or disaster recovery into the active data path; the active installation remained a
+  separate recovery target throughout;
+- recovery from an off-device or cloud backup, an external backup-service lifecycle, or a retained
+  recovery generation;
+- crash-consistent capture with live writers; the project was intentionally quiesced;
+- restoration of the native macOS Ollama store; the drill used container Ollama;
+- compatibility with different Open WebUI, Chroma, Ollama, model, or embedding versions;
+- recovery of browser state, `knowledge/inbox/`, or any path excluded by the documented backup
+  contract;
+- handling of real user documents or conversations; acceptance used synthetic fixtures only;
+- resilience to host loss, disk failure, lost encryption credentials, or an interrupted image
+  detach.
+
 ## Disaster recovery to the active path
 
 Only after a successful staging drill:

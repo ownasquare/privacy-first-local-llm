@@ -155,32 +155,32 @@ cannot make that broader claim.
 | Chroma internal only | Resolved Compose + failed host/LAN connection + successful internal verifier call |
 | Local models only | `.env`/policy audit + running Ollama tag inventory + real inference |
 | Tested container/relay public-IP egress blocked | Offline resolved Compose + separate bounded failed requests from Open WebUI and the relay |
-| RAG works | Real browser ingestion/query and visible source; the accepted run used Add text |
+| RAG works | Real browser ingestion/query and visible source; Phase 3 exercised the direct `.md` file chooser |
 | Product home is local and usable | Static contract + rendered responsive/light-dark browser inspection + request log with no non-loopback URL |
 | Prompt-injection fixture contained | Browser run with fixture and recorded expected/actual behavior |
 | Data removed | UI deletion + application/vector readback + backup-retention decision |
 
-As of 2026-07-17, the authoring host uses a Colima VZ `arm64` runtime with 6 CPUs, 12 GiB memory,
+As of 2026-07-18, the authoring host uses a Colima VZ `arm64` runtime with 6 CPUs, 12.5 GiB memory,
 and an 80 GiB disk. Docker Desktop terms were not accepted and Docker Desktop is not used. In the
 final cached-offline topology, Ollama, Open WebUI, and Chroma have no direct host publication; the
 fixed relay alone publishes `127.0.0.1:11435` and `127.0.0.1:3000`. The required
-`qwen3:4b-instruct-2507-q4_K_M` and `embeddinggemma` models are present. The
-older `qwen3:4b` thinking artifact remains cached for rollback but is not selected.
+`qwen3:4b-instruct-2507-q4_K_M` and `embeddinggemma` models plus the optional local autocomplete
+model are present. The older `qwen3:4b` thinking artifact remains cached for rollback but is not
+selected.
 Its project-managed Open WebUI row is inactive and excluded from the refreshed effective catalog;
 retirement does not delete the local Ollama blob.
 
-The online component verifier and the documented browser Add-text workflow passed. The browser
-proof retrieved `heliotrope-7291` only when grounded, returned `UNKNOWN` in the ungrounded control,
-returned `cobalt-lantern-204` without exposing the unique-fact token for the supplied injection
-fixture, cited only local `.txt` sources, and returned `UNKNOWN` plus `No sources found` after
-retrieval deletion. Both synthetic knowledge bases were then deleted. The current instruct-model
-run repeated those checks and continued grounded retrieval through the cached-offline relay before
-repeating active-retrieval deletion and cleanup. This proves the stated synthetic workflow, not
-general injection safety or physical erasure. Direct browser file-picker import was blocked by
-extension file-URL permission and is not claimed. Cached-offline loopback and deliberate
+The 2026-07-17 historical browser run used Add text because that automation path could not operate
+the chooser. Phase 3 separately received Open WebUI's real `filechooser` event and uploaded both
+`.md` fixtures. It retrieved `heliotrope-7291` only when grounded, returned `UNKNOWN` in the
+ungrounded control, returned `cobalt-lantern-204` without exposing the unique-fact token, cited one
+underlying local source per grounded case, and returned `UNKNOWN` with zero sources after deletion.
+The collection and global uploaded-file records were both removed. This proves the stated synthetic
+workflow, not general injection safety or physical erasure. Cached-offline loopback and deliberate
 public-IP denial for both Open WebUI and the relay passed, but the relay ingress bridge is not a
-universal firewall/no-route control. See
-[`2026-07-17-final-runtime-acceptance.md`](2026-07-17-final-runtime-acceptance.md).
+universal firewall/no-route control. See the historical
+[`2026-07-17-final-runtime-acceptance.md`](2026-07-17-final-runtime-acceptance.md) and current
+[`2026-07-18-phase-3-acceptance.md`](2026-07-18-phase-3-acceptance.md).
 
 ## Official references
 

@@ -11,7 +11,8 @@ It favors an inspectable, replaceable stack over a bespoke application:
 - **Ollama** provides both chat inference and document/query embeddings.
 - **Chroma** persists and retrieves the vectors used by Open WebUI.
 - **`local_llm_ops`** initializes the project, audits policy, reports cost inputs, checks local
-  health, and creates/verifies backups. It does not create a competing vector schema.
+  health, runs the redaction-safe local benchmark, and creates/verifies backups. It does not create
+  a competing vector schema.
 
 ## Runtime topology
 
@@ -19,7 +20,7 @@ It favors an inspectable, replaceable stack over a bespoke application:
 Trust boundary: local workstation
 
   Browser / optional Continue.dev
-       |  http://127.0.0.1:3000       |  http://127.0.0.1:11434
+       |  http://127.0.0.1:3000       |  http://127.0.0.1:${OLLAMA_PORT}
        v                              v
   +-------------------+         +------------------+
   | Open WebUI        |-------->| Ollama           |

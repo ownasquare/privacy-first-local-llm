@@ -112,9 +112,11 @@ tuning.
   intended.
 - **Live component:** `tests/runtime/verify_stack.py` proves real embeddings, generation, Chroma
   add-query-delete, and WebUI health.
-- **Browser/citation:** real browser ingestion (the accepted run used Add text),
-  attachment/query/source inspection, and deletion prove the exercised native RAG path. Direct
-  file-picker upload remains unproved until separately exercised.
+- **Browser/citation:** the 2026-07-17 historical run used Add text; the 2026-07-18 Phase 3 run
+  received Open WebUI's real `filechooser` event and ingested both `.md` fixtures through Upload
+  files. Attachment/query/source inspection, injection isolation, and deletion prove the exercised
+  native RAG path for those synthetic files. See
+  [`2026-07-18-phase-3-acceptance.md`](2026-07-18-phase-3-acceptance.md).
 
 The component verifier writes its own temporary Chroma collection. It does not prove Open WebUI
 extraction, chunking, collection ownership, prompt assembly, or citation display.
@@ -132,9 +134,9 @@ model.
 
 ## Deletion and retention
 
-Use Open WebUI's centralized file/knowledge controls so application records and associated RAG
-embeddings are removed together; its RAG documentation describes file-manager cleanup behavior.
-Then verify the item is absent from knowledge/file views and cannot be retrieved in a fresh chat.
+Use both Open WebUI's knowledge controls and **Settings → Data Controls → Manage Files**. Deleting a
+Knowledge collection does not by itself delete the global uploaded-file record. Verify the exact
+item is absent from both views and cannot be retrieved in a fresh chat.
 
 For Open WebUI v0.10.2, that is **retrieval-deletion proof**, not physical byte-erasure proof. The
 tagged file-removal and knowledge-removal routes delete knowledge relationships and Chroma vector

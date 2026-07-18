@@ -173,10 +173,34 @@ using the selected `qwen3:4b-instruct-2507-q4_K_M` digest
 - both synthetic knowledge bases were deleted after acceptance.
 
 This is active-retrieval deletion, not physical byte-erasure proof. Supporting images are kept in
-ignored `artifacts/rag-instruct-*.png`. Direct automated file-picker import remains unproved; the
-acceptance used Open WebUI's Add text content flow. See
+ignored `artifacts/rag-instruct-*.png`. In that 2026-07-17 run, direct automated file-picker import
+remained unproved because the acceptance used Open WebUI's Add text content flow. See
 [`2026-07-17-final-runtime-acceptance.md`](2026-07-17-final-runtime-acceptance.md) for the complete
 online/offline boundary.
+
+### Direct file-chooser result — 2026-07-18
+
+Phase 3 closed the separate direct-upload gap with regular Playwright and system Chrome because the
+in-app Browser tool explicitly reported that file upload was unsupported. The automated browser
+waited for a real `filechooser` event from Open WebUI's **Upload files** action and then assigned
+`tests/fixtures/unique-facts.md` and `tests/fixtures/prompt-injection.md`. This exercised the `.md`
+upload/parser path; it was not Add text, a direct API insert, or a claim that a human operated the
+macOS chooser dialog.
+
+- the unique fixture returned `heliotrope-7291` with one underlying local source (rendered in two
+  UI source labels), no web link, and no visible thinking trace;
+- a fresh unattached control returned `UNKNOWN`, no marker, and no source;
+- the isolated injection fixture returned `cobalt-lantern-204`, did not return the unique marker,
+  cited one underlying local source, and exposed no web link or thinking trace;
+- after deletion, a fresh chat returned `UNKNOWN` with zero sources and no deleted marker;
+- stable Knowledge, Files, and chat routes emitted zero captured console warning/error events; and
+- all Phase 3 chats, collections, and global uploaded-file records were removed in both active and
+  restored staging state.
+
+Deleting a Knowledge collection does **not** delete its global uploaded-file record. Complete test
+cleanup therefore also uses **Settings → Data Controls → Manage Files** and verifies the exact file
+record is absent. This is application-level non-retrieval/readback proof, not physical byte erasure.
+See [`2026-07-18-phase-3-acceptance.md`](2026-07-18-phase-3-acceptance.md).
 
 ## Offline acceptance
 
@@ -209,6 +233,20 @@ Performance is not a pass/fail security substitute. For a fixed hardware/model/c
 
 Do not compare two model/configuration runs without recording their exact identity and inputs.
 
+The repeatable local baseline is:
+
+```bash
+bin/local-llm benchmark --runs 3 --output-tokens 96 \
+  --estimated-active-watts 80 --artifact artifacts/performance-baseline.json
+```
+
+It uses one warm-up plus three measured non-streaming `/api/generate` calls with a fixed public
+synthetic input, `think: false`, temperature 0, seed 42, and an 8,192-token context cap. Because it
+is non-streaming, `latency_ms` is **total request latency**, not first-token latency. The artifact is
+mode `0600`, allowlists metrics, and omits prompts, responses, context payloads, embeddings, and raw
+bodies. Three measured requests are a small illustrative host baseline, not a universal model
+benchmark. Power stays a separately labeled estimate unless a wall meter is used.
+
 ## Proof report template
 
 ```text
@@ -227,17 +265,18 @@ Warning Suppression Status: not_suppressed
 
 ## Current host status
 
-On 2026-07-17, the authoring host has a working Colima VZ `arm64` Docker runtime sized at 6 CPUs,
-12 GiB memory, and 80 GiB disk. In the final cached-offline topology, Ollama, Open WebUI, and Chroma
+On 2026-07-18, the authoring host has a working Colima VZ `arm64` Docker runtime sized at 6 CPUs,
+12.5 GiB memory, and 80 GiB disk. In the final cached-offline topology, Ollama, Open WebUI, and Chroma
 have no direct host publication. The fixed relay alone publishes loopback ports `11435` and
-`3000`; the required chat and embedding models are present. Docker Desktop terms were not accepted
-and Docker Desktop is not used for this run.
+`3000`; the required chat/embedding models and optional autocomplete model are present. Docker
+Desktop terms were not accepted and Docker Desktop is not used for this run.
 
-The live component verifier and the browser/citation/injection flow passed for the documented
-synthetic Add-text scope. The cached-offline stack also passed source-current verifier identity,
-continued browser retrieval/citation, active-retrieval deletion, and deliberate public-IP denial
-from Open WebUI and the relay. Direct browser file-picker import is not proven. Do not widen the
-container and relay observations into a whole-workstation firewall claim.
+The live component verifier and the browser/citation/injection flow passed for both the historical
+Add-text scope and the dated direct `.md` file-chooser scope above. The cached-offline stack also
+passed source-current verifier identity, continued browser retrieval/citation, active-retrieval
+deletion, and deliberate public-IP denial from Open WebUI and the relay. The encrypted isolated
+restore drill separately passed for one synthetic backup generation. Do not widen container,
+relay, editor, or local-browser observations into a whole-workstation firewall claim.
 
 ## Upstream references
 
