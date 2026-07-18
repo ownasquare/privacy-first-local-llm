@@ -61,10 +61,10 @@ def test_continue_discovery_selects_only_extension_host_with_loaded_code(tmp_pat
 
     def runner(command: tuple[str, ...], **_kwargs: object) -> Completed:
         calls.append(command)
+        if command[2] == "220":
+            raise TimeoutError
         extension = (
             tmp_path / ".vscode/extensions/Continue.continue-1.2.22/out/extension.js"
-            if command[2] == "120"
-            else tmp_path / ".vscode/extensions/example.other-1.0.0/out/extension.js"
         )
         return Completed(f"p{command[2]}\nn{extension}\n")
 

@@ -94,7 +94,7 @@ def discover_vscode_continue_extension_hosts(
     *,
     bundle_discoverer: Callable[[], Sequence[BundleProcess]] = discover_vscode_bundle_processes,
     cwd_runner: CwdRunner = subprocess.run,
-    timeout: float = 5.0,
+    timeout: float = 10.0,
     max_output_bytes: int = DEFAULT_MAX_PROCESS_BYTES,
 ) -> tuple[BundleProcess, ...]:
     """Select only bundle extension hosts that have Continue code loaded."""
@@ -103,6 +103,7 @@ def discover_vscode_continue_extension_hosts(
         raise ValueError("Continue extension-host discovery limits must be positive")
 
     selected: list[BundleProcess] = []
+    metadata_failed = False
     for process in bundle_discoverer():
         if process.role != "extension_host":
             continue
@@ -121,7 +122,11 @@ def discover_vscode_continue_extension_hosts(
                 env=dict(_MINIMAL_ENVIRONMENT),
             )
         except Exception:
-            raise ContinueEgressError("Continue extension-host discovery failed") from None
+            # Extension hosts unrelated to Continue may exit while VS Code is
+            # opening or closing a window. Ignore that individual candidate,
+            # but still fail below unless an exact Continue host is found.
+            metadata_failed = True
+            continue
         output = getattr(completed, "stdout", None)
         returncode = getattr(completed, "returncode", None)
         if returncode != 0 or not isinstance(output, str):
@@ -136,6 +141,8 @@ def discover_vscode_continue_extension_hosts(
             selected.append(process)
 
     if not selected:
+        if metadata_failed:
+            raise ContinueEgressError("Continue extension-host discovery failed")
         raise ContinueEgressError("Continue extension-host discovery found no exact match")
     return tuple(sorted(selected))
 
