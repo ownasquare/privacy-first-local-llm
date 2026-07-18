@@ -201,6 +201,33 @@ def test_provision_standard_user_is_idempotent() -> None:
     assert all(not request.full_url.endswith("/api/v1/auths/add") for request in opener.requests)
 
 
+def test_provision_standard_user_requires_configured_model_in_effective_catalog() -> None:
+    opener = FakeOpener(
+        [
+            {"token": "admin-private-token", "role": "admin", "id": "admin-id"},
+            user_inventory(standard_user_record()),
+            {"token": "standard-private-token", **standard_user_record()},
+            standard_user_permissions(),
+            model_catalog(DEFAULT_MODEL_ID),
+        ]
+    )
+
+    result = provision_standard_user(
+        base_url="http://127.0.0.1:3000",
+        admin_email="admin@local.invalid",
+        admin_password="admin-private-password",
+        user_name="Daily Workspace",
+        user_email="workspace@local.invalid",
+        user_password="standard-private-password",
+        model_ids=(DEFAULT_MODEL_ID,),
+        opener=opener,
+    )
+
+    assert result.created is False
+    assert opener.requests[-1].full_url.endswith("/api/models?refresh=true")
+    assert opener.requests[-1].get_header("Authorization") == "Bearer standard-private-token"
+
+
 @pytest.mark.parametrize("role", ["admin", "pending"])
 def test_provision_standard_user_rejects_non_user_inventory_role(role: str) -> None:
     opener = FakeOpener(
@@ -448,7 +475,7 @@ def test_provision_is_idempotent_when_active_record_exists() -> None:
     assert len(opener.requests) == 6
 
 
-def test_provision_upgrades_private_managed_record_to_authenticated_read() -> None:
+def test_provision_repairs_private_managed_record_with_dedicated_access_route() -> None:
     private_record = {
         "id": "qwen3:4b",
         "user_id": "admin-id",
@@ -462,16 +489,75 @@ def test_provision_upgrades_private_managed_record_to_authenticated_read() -> No
         "access_grants": [],
         "is_active": True,
     }
-    authenticated_read_record = {
-        **private_record,
-        "access_grants": EXPECTED_MODEL_ACCESS_GRANTS,
-    }
     opener = FakeOpener(
         [
             {"token": "private-token", "role": "admin", "id": "admin-id"},
             private_record,
             {"accepted": True},
-            authenticated_read_record,
+            private_record,
+            {"accepted": True},
+            {
+                **private_record,
+                "access_grants": EXPECTED_MODEL_ACCESS_GRANTS,
+            },
+            [],
+            empty_model_inventory(),
+            models_config(),
+            model_catalog("qwen3:4b"),
+        ]
+    )
+
+    result = provision_chat_models(
+        base_url="http://127.0.0.1:3000",
+        email="admin@local.invalid",
+        password="private-password",
+        model_ids=("qwen3:4b",),
+        opener=opener,
+    )
+
+    assert result.existing == ()
+    assert result.updated == ("qwen3:4b",)
+    assert opener.requests[4].full_url.endswith("/api/v1/models/model/access/update")
+    assert request_json(opener.requests[4]) == {
+        "id": "qwen3:4b",
+        "name": "qwen3:4b",
+        "access_grants": EXPECTED_MODEL_ACCESS_GRANTS,
+    }
+
+
+def test_update_repairs_server_stripped_access_grant_readback() -> None:
+    drifted_record = {
+        "id": "qwen3:4b",
+        "user_id": "admin-id",
+        "base_model_id": None,
+        "name": "qwen3:4b",
+        "meta": {
+            "managed_by": "privacy-first-local-llm",
+            "capabilities": {**EXPECTED_CAPABILITIES, "future_capability": True},
+        },
+        "params": {"think": False, "max_tokens": 512},
+        "access_grants": [],
+        "is_active": True,
+    }
+    corrected_record = {
+        **drifted_record,
+        "meta": {
+            "managed_by": "privacy-first-local-llm",
+            "capabilities": EXPECTED_CAPABILITIES,
+        },
+    }
+    accessible_record = {
+        **corrected_record,
+        "access_grants": EXPECTED_MODEL_ACCESS_GRANTS,
+    }
+    opener = FakeOpener(
+        [
+            {"token": "private-token", "role": "admin", "id": "admin-id"},
+            drifted_record,
+            {"accepted": True},
+            corrected_record,
+            {"accepted": True},
+            accessible_record,
             [],
             empty_model_inventory(),
             models_config(),
@@ -489,6 +575,8 @@ def test_provision_upgrades_private_managed_record_to_authenticated_read() -> No
 
     assert result.updated == ("qwen3:4b",)
     assert request_json(opener.requests[2])["access_grants"] == EXPECTED_MODEL_ACCESS_GRANTS
+    assert opener.requests[4].full_url.endswith("/api/v1/models/model/access/update")
+    assert request_json(opener.requests[4])["access_grants"] == EXPECTED_MODEL_ACCESS_GRANTS
 
 
 def test_provision_updates_owned_native_record_with_bounded_non_thinking_defaults() -> None:

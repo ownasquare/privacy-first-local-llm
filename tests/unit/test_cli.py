@@ -233,6 +233,7 @@ def test_provision_user_backfills_configuration_and_reports_only_access_boundary
         "user_name": "Daily Workspace",
         "user_email": "workspace@local.invalid",
         "user_password": "private-user-password",
+        "model_ids": ("qwen3:4b",),
         "timeout": 10.0,
     }
     assert "created=1 role=user call=off stt=off tts=off" in output

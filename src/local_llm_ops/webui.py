@@ -817,12 +817,62 @@ def _update_model(
     )
     if readback is None:
         raise WebUIProvisionError("Open WebUI model update readback did not confirm readiness")
+    if not _has_exact_managed_access(readback.access_grants):
+        readback = _update_model_access(
+            base_url,
+            session=session,
+            record=readback,
+            opener=opener,
+            timeout=timeout,
+        )
     _confirm_managed_record(
         readback,
         model_id=record.id,
         admin_user_id=session.user_id,
         operation="model update",
     )
+
+
+def _update_model_access(
+    base_url: str,
+    *,
+    session: _Session,
+    record: _ModelRecord,
+    opener: _Opener,
+    timeout: float,
+) -> _ModelRecord:
+    """Persist the managed read grant through Open WebUI's dedicated ACL route."""
+
+    _request_json(
+        base_url,
+        "/api/v1/models/model/access/update",
+        operation="model access update",
+        method="POST",
+        opener=opener,
+        timeout=timeout,
+        token=session.token,
+        payload={
+            "id": record.id,
+            "name": _managed_name(record.id),
+            "access_grants": _managed_access_grants(),
+        },
+    )
+    readback = _get_model_record(
+        base_url,
+        token=session.token,
+        model_id=record.id,
+        opener=opener,
+        timeout=timeout,
+    )
+    if (
+        readback is None
+        or readback.user_id != session.user_id
+        or not _has_exact_managed_access(readback.access_grants)
+    ):
+        raise WebUIProvisionError(
+            "Open WebUI model access update readback did not confirm readiness"
+        )
+    return readback
 
 
 def _reconcile_model(
@@ -1037,6 +1087,7 @@ def provision_standard_user(
     user_name: str,
     user_email: str,
     user_password: str,
+    model_ids: Sequence[str] = (),
     timeout: float = 10.0,
     opener: _Opener = _local_urlopen,
 ) -> UserProvisionResult:
@@ -1058,6 +1109,7 @@ def provision_standard_user(
     )
     if any(not isinstance(value, str) or not value for value in credentials):
         raise WebUIProvisionError("Open WebUI user provisioning credentials are required")
+    normalized_models = _model_ids(model_ids) if model_ids else ()
 
     admin_session = _sign_in(
         normalized_url,
@@ -1116,6 +1168,15 @@ def provision_standard_user(
         token=user_session.token,
     )
     call_enabled, stt_enabled, tts_enabled = _standard_user_permissions(permission_response)
+    if normalized_models:
+        _confirm_effective_model_catalog(
+            normalized_url,
+            session=user_session,
+            selected_model_ids=normalized_models,
+            retired_model_ids=(),
+            opener=opener,
+            timeout=timeout,
+        )
     return UserProvisionResult(
         created=not exists,
         role="user",

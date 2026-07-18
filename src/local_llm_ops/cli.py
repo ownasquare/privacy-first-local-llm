@@ -332,6 +332,7 @@ def _provision_user(root: Path, *, timeout: float) -> int:
         user_name=get_text(values, "WEBUI_STANDARD_USER_NAME"),
         user_email=get_text(values, "WEBUI_STANDARD_USER_EMAIL"),
         user_password=get_text(values, "WEBUI_STANDARD_USER_PASSWORD"),
+        model_ids=(get_text(values, "CHAT_MODEL"),),
         timeout=timeout,
     )
     call_state = "on" if result.call_enabled else "off"
