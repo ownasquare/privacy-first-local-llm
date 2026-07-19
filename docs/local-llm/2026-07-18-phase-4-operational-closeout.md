@@ -163,7 +163,7 @@ Phase 4 touches the following product and operational contracts:
 | Full source suite and five Compose resolutions | Pass; 278 tests, Ruff, format, privacy, source-distribution build, and five configurations | Source/configuration proof; live checks remain separate |
 | Workbench product home | Pass; static contracts plus desktop/tablet/mobile and light/dark browser checks | Companion entry page only; Open WebUI owns chat, auth, and RAG |
 | Active cached-offline stack | Pass; four healthy services, model/user reconciliation, health, verifier, and two denied egress probes | Tested app and relay paths, not whole-workstation isolation |
-| Public source and hosted CI | Pass; public GitHub repository, default `main`, Private Vulnerability Reporting, release `v0.1.0`, and Source checks run `29664233567` | Source hosting only; the application remains local |
+| Public source and hosted CI | Pass; public GitHub repository, default `main`, Private Vulnerability Reporting, release `v0.1.0`, owner-profile pin, and Source checks run `29664329208` | Source hosting/profile promotion only; the application remains local |
 
 ## Evidence labels
 
@@ -211,7 +211,10 @@ enabled, wiki/projects are disabled, and Private Vulnerability Reporting readbac
 Default-branch protection requires the hosted `check` context for non-admin updates, requires
 linear history and resolved review conversations, and denies force pushes and branch deletion
 while retaining owner recovery access. Annotated tag and GitHub release `v0.1.0` point to
-`94c8b93`. This is public source/CI proof, not a hosted application, production deployment, or
+`94c8b93`. The pre-profile-promotion documentation baseline is commit `7526eb0`, whose Source checks
+run `29664329208` passed. The public `ownasquare` profile now pins exactly this repository; GitHub
+GraphQL readback returned one pinned repository with the expected canonical URL.
+This is public source/CI/profile proof, not a hosted application, production deployment, or
 cloud-provider validation claim.
 
 ## Final completion evidence
@@ -225,6 +228,8 @@ cloud-provider validation claim.
 - Source/public contract: 278 tests, Ruff and format checks, strict privacy audit, Python source and
   source-distribution build, working documentation links, public-path scrub, and all five Compose
   resolutions. A final audit then added an explicit Python 3.11 diagnostic and its regression test.
+- Public promotion: the owner profile visibly lists `privacy-first-local-llm` in its Pinned section,
+  with an independent GitHub GraphQL readback of the exact repository and canonical URL.
 - Clean-clone onboarding: commit `baec1c0` passed locked dependency setup, configuration
   generation, doctor/privacy checks, the 278-test source gate, a source-distribution build, a
   complete `make first-run` dry run,

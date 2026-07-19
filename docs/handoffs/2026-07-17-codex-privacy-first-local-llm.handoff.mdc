@@ -101,7 +101,8 @@ are progressively disclosed in operator documentation rather than foregrounded i
   branch, Private Vulnerability Reporting enabled, hosted Source checks green, and public release
   `v0.1.0` pointing to canonical-metadata commit `94c8b93`. Branch protection requires the `check`
   context for non-admin updates, linear history, and resolved conversations; force pushes and
-  deletion are disabled while owner recovery access remains available.
+  deletion are disabled while owner recovery access remains available. The repository is the sole
+  pinned item on the public `ownasquare` profile, confirmed by browser and GitHub GraphQL readback.
 
 # 3. Critical Decisions & Reasoning History
 
@@ -127,6 +128,8 @@ are progressively disclosed in operator documentation rather than foregrounded i
 - Removed personal absolute paths, device names, and unrelated workload identifiers from public
   source and added a regression contract.
 - Added a sanitized product screenshot and package metadata for a `0.1.0` public beta.
+- Pinned the repository on the public owner profile and independently verified the stored pin and
+  canonical URL through GitHub GraphQL.
 - Protected active files with the macOS immutable flag after an unidentified stale writer repeatedly
   restored old buffers; hashes remained stable for a ten-second observation while protected.
 
@@ -139,7 +142,8 @@ are progressively disclosed in operator documentation rather than foregrounded i
 - Clean clone: commit `baec1c0` passed locked dependency setup, init, doctor, strict privacy, the
   278-test source gate, a complete source-distribution build, a first-run dry run, and all five
   Compose resolutions; the clone remained free of tracked changes and was removed after validation.
-- Public contract: required files, links, onboarding, CI, package metadata, and path scrub passed.
+- Public contract: required files, links, onboarding, CI, package metadata, path scrub, and exact
+  owner-profile pin readback passed.
 - Workbench: desktop, tablet, mobile, light, and dark browser checks passed with no horizontal
   overflow or captured console warnings/errors; tooltip click/Escape and disclosure flow passed.
 - Live accounts/models: model reconciliation reported one existing selected row and one retained
@@ -201,6 +205,7 @@ are progressively disclosed in operator documentation rather than foregrounded i
 - `docs/local-llm/2026-07-18-phase-4-operational-closeout.md` — completed Phase 4 evidence.
 - `artifacts/continue-egress.json` — ignored mode-`0600` bounded observation.
 - `https://github.com/ownasquare/privacy-first-local-llm` — canonical public source repository.
+- `https://github.com/ownasquare` — public profile with the repository pinned.
 - Implementation commits through `3e9e39a`; simplified workbench `1a6bf16`; public-beta adoption
   package `39742e0`; final adoption-audit fixes `baec1c0`; public metadata/release `94c8b93`.
 
@@ -226,7 +231,8 @@ documents, prompts, responses, embeddings, raw HTTP bodies, backup metadata, or 
   Continue warm egress observation, and retained isolated recovery rehearsal.
 - **Not current while media is offline:** retained external image visibility/readback.
 - **Verified public source:** GitHub repository, default `main`, Private Vulnerability Reporting,
-  topics/issues configuration, release `v0.1.0`, and hosted Source checks runs `29664176816` and
-  `29664233567` on commits `674ab4c` and `94c8b93`.
+  topics/issues configuration, release `v0.1.0`, sole owner-profile pin, and hosted Source checks
+  runs `29664176816`, `29664233567`, and `29664329208` on commits `674ab4c`, `94c8b93`, and
+  `7526eb0`.
 - **Not run:** calibrated physical wall-power measurement, Windows host validation, hosted
   application deployment, or production validation.
